@@ -1,30 +1,40 @@
-import { useRecoilState } from 'recoil';
+import { useRecoilState, useSetRecoilState } from 'recoil';
 
+import { getBlockRepository } from '../repositories';
 import MemoConfigState, {
   type MemoConfigStateProps,
 } from '../store/config/memoConfigState';
-
-import MemoApi from '../api/memoApi';
-
-const MemoSignal = new MemoApi();
+import SyncState from '../store/sync/syncState';
 
 const useConfig = () => {
   const [memoConfig, setMemoConfig] = useRecoilState(MemoConfigState);
+  const setSyncState = useSetRecoilState(SyncState);
 
   const initMemoConfig = async () => {
-    const data = await MemoSignal.getMemoConfig();
-    setMemoConfig(data);
-  };
-  const handleSort = (flag?: MemoConfigStateProps['sort']) => {
-    setMemoConfig(prev => ({
-      ...prev,
-      sort: flag ?? (prev.sort === 'latest' ? 'oldest' : 'latest'),
-    }));
+    const repo = await getBlockRepository();
+    const data = await repo.getConfig();
+    const lastSyncedAt = await repo.getMeta<number>('lastSyncedAt');
 
-    MemoSignal.setMemoConfig({
+    setMemoConfig(data);
+    setSyncState(prev => ({
+      ...prev,
+      storageEngine: repo.engine,
+      lastSyncedAt: lastSyncedAt ?? prev.lastSyncedAt,
+    }));
+  };
+
+  const handleSort = (flag?: MemoConfigStateProps['sort']) => {
+    const nextSort: MemoConfigStateProps['sort'] =
+      flag ?? (memoConfig.sort === 'latest' ? 'oldest' : 'latest');
+    const nextConfig: MemoConfigStateProps = {
       ...memoConfig,
-      sort: flag ?? (memoConfig.sort === 'latest' ? 'oldest' : 'latest'),
-    });
+      sort: nextSort,
+    };
+
+    setMemoConfig(nextConfig);
+    getBlockRepository()
+      .then(repo => repo.setConfig(nextConfig))
+      .catch(console.error);
   };
 
   return {

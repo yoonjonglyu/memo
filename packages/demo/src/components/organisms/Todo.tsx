@@ -31,12 +31,6 @@ const Todo: React.FC<TodoProps> = props => {
     const input = (e.target as HTMLFormElement)[0] as HTMLInputElement;
     handleAddTodo(input);
   };
-  const handleInsert: React.KeyboardEventHandler<HTMLInputElement> = event => {
-    if (event.key === 'Enter') {
-      const input = event.target as HTMLInputElement;
-      handleAddTodo(input);
-    }
-  };
   const handleAddTodo = (input: HTMLInputElement) => {
     if (input.value.trim().length > 0) {
       addItemHandler(input.value);
@@ -50,7 +44,6 @@ const Todo: React.FC<TodoProps> = props => {
         {/* 입력 영역 */}
         <form className="flex gap-1" onSubmit={handleSubmit}>
           <input
-            onKeyUp={handleInsert}
             className="flex-1 px-2 py-1 text-sm border-2 border-gray-200 focus:border-memo-m outline-none transition-colors"
           />
           <button

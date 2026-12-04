@@ -80,7 +80,7 @@ module.exports = {
   },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
-  // modulePathIgnorePatterns: [],
+  modulePathIgnorePatterns: ['<rootDir>/out/', '<rootDir>/dist/', '<rootDir>/android/'],
 
   // Activates notifications for test results
   // notify: false,
@@ -168,7 +168,7 @@ module.exports = {
   // A map from regular expressions to paths to transformers
   transform: {
     '\\.(js|jsx)$': 'babel-jest',
-    '^.+||.(ts|tsx)$': [
+    '^.+\\.(ts|tsx)$': [
       'ts-jest',
       {
         isolatedModules: true,

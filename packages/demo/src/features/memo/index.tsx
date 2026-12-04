@@ -4,7 +4,7 @@ import BoardLayout from '../../components/layouts/BoardLayout';
 import MemoItem from './MemoItem';
 import MemoModal from './MemoModal';
 
-import Logo from '../../../assets/icon.png'
+import Logo from '../../../assets/icon.png';
 
 import useMemo from '../../hooks/useMemo';
 
@@ -31,10 +31,11 @@ const MemoFeature: React.FC<MemoFeatureProps> = ({ isEdit, isLog }) => {
 
           return (
             <div
-              key={item.idx}
+              key={item.id ?? item.idx}
               className="inline-block w-full break-inside-avoid mb-6"
             >
               <MemoItem
+                blockId={item.id}
                 index={index}
                 type={item.type}
                 props={item.props}

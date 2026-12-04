@@ -39,7 +39,7 @@ const SettingImport: React.FC<SettingImportProps> = ({ handleStep }) => {
             </p>
           </li>
           <li>
-            <LargeButton onClick={importJSON}>JSON</LargeButton>
+            <LargeButton onClick={() => importJSON()}>JSON</LargeButton>
           </li>
         </ModalList>
       }

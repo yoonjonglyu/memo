@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ModalPortal } from '../../providers/ModalProvider';
-import useMemo from '../../hooks/useMemo';
 
 import FloatBtn from '../../components/atoms/FloatBtn';
+import { BLOCK_TYPE_LIST } from '../../domain/blockRegistry';
+import useMemo from '../../hooks/useMemo';
+import { ModalPortal } from '../../providers/ModalProvider';
 
 export interface MemoModalProps {}
 
@@ -54,40 +55,7 @@ interface ModalContentsProps {
 }
 
 const ModalContents: React.FC<ModalContentsProps> = ({ handleCloseModal }) => {
-  const { handleNewMemo, handleNewTodo, handleNewNote, handleNewDraft } =
-    useMemo();
-
-  // 각 타입별 로고 컬러 매핑
-  const types = [
-    {
-      label: 'Memo',
-      description: 'Quick thought',
-      action: handleNewMemo,
-      color: 'bg-memo-m',
-      border: 'border-memo-m',
-    },
-    {
-      label: 'Todo',
-      description: 'Action item',
-      action: handleNewTodo,
-      color: 'bg-memo-o',
-      border: 'border-memo-o',
-    },
-    {
-      label: 'Note',
-      description: 'List up mind',
-      action: handleNewNote,
-      color: 'bg-memo-m2',
-      border: 'border-memo-m2',
-    },
-    {
-      label: 'Draft',
-      description: 'Unsorted idea',
-      action: handleNewDraft,
-      color: 'bg-memo-e',
-      border: 'border-memo-e',
-    },
-  ];
+  const { handleNewBlock } = useMemo();
 
   return (
     <div className="flex flex-col gap-4">
@@ -95,17 +63,17 @@ const ModalContents: React.FC<ModalContentsProps> = ({ handleCloseModal }) => {
         Select Type
       </strong>
       <div className="grid gap-3">
-        {types.map(t => (
+        {BLOCK_TYPE_LIST.map(t => (
           <button
-            key={t.label}
+            key={t.type}
             onClick={() => {
-              t.action();
+              handleNewBlock(t.type);
               handleCloseModal();
             }}
             className={`
       relative group overflow-hidden
       p-4 text-left
-      bg-white border-2 ${t.border} text-gray-800
+      bg-white border-2 ${t.borderClass} text-gray-800
       shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)]
       active:shadow-none active:translate-x-1 active:translate-y-1
       transition-all flex justify-between items-center
@@ -118,7 +86,7 @@ const ModalContents: React.FC<ModalContentsProps> = ({ handleCloseModal }) => {
               </span>
             </div>
 
-            <div className={`w-3 h-3 ${t.color} rounded-full animate-pulse`} />
+            <div className={`w-3 h-3 ${t.bgClass} rounded-full animate-pulse`} />
           </button>
         ))}
       </div>

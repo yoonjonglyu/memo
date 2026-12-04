@@ -1,8 +1,14 @@
 import client from './core'; // axios instance
 
+export interface GoogleDriveFileMeta {
+  id: string;
+  name: string;
+  modifiedTime?: string;
+}
+
 class GoogleApi {
   async getGDriveFile(fileId: string, accessToken: string) {
-    const { data } = await client.get(
+    const data = await client.get(
       `https://www.googleapis.com/drive/v3/files/${fileId}`,
       {
         params: { alt: 'media' },
@@ -30,13 +36,13 @@ class GoogleApi {
           Authorization: `Bearer ${token}`,
         },
       }
-    )) as { files: { id: string; name: string }[] };
+    )) as { files?: { id: string; name: string }[] };
 
     return data?.files?.[0]?.id ?? null;
   }
 
   async createAppFolder(token: string) {
-    const data = await client.post(
+    const data = (await client.post(
       'https://www.googleapis.com/drive/v3/files',
       {
         name: 'MemoFlow',
@@ -48,27 +54,36 @@ class GoogleApi {
           'Content-Type': 'application/json',
         },
       }
-    ) as any;
+    )) as { id?: string };
 
     return data?.id;
   }
 
-  async findBackupFile(token: string, folderId: string) {
+  async findBackupFileMeta(
+    token: string,
+    folderId: string
+  ): Promise<GoogleDriveFileMeta | null> {
     const query = `name='backup.json' and '${folderId}' in parents and trashed=false`;
 
-    const data  = await client.get(
+    const data = (await client.get(
       'https://www.googleapis.com/drive/v3/files',
       {
         params: {
           q: query,
-          fields: 'files(id,name)',
+          fields: 'files(id,name,modifiedTime)',
         },
         headers: {
           Authorization: `Bearer ${token}`,
         },
       }
-    ) as { files: { id: string; name: string }[] };
-    return data?.files?.[0]?.id ?? null;
+    )) as { files?: GoogleDriveFileMeta[] };
+
+    return data?.files?.[0] ?? null;
+  }
+
+  async findBackupFile(token: string, folderId: string) {
+    const meta = await this.findBackupFileMeta(token, folderId);
+    return meta?.id ?? null;
   }
 
   async downloadBackup(token: string, fileId: string) {
@@ -85,7 +100,7 @@ class GoogleApi {
     return data;
   }
 
-  async createBackupFile(token: string, folderId: string, fileData: any) {
+  async createBackupFile(token: string, folderId: string, fileData: unknown) {
     const metadata = {
       name: 'backup.json',
       parents: [folderId],
@@ -105,7 +120,7 @@ class GoogleApi {
       })
     );
 
-    const { data } = await client.post(
+    const data = await client.post(
       'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
       form,
       {
@@ -117,8 +132,8 @@ class GoogleApi {
     return data;
   }
 
-  async updateBackupFile(token: string, fileId: string, fileData: any) {
-    await client.patch(
+  async updateBackupFile(token: string, fileId: string, fileData: unknown) {
+    return await client.patch(
       `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
       fileData,
       {

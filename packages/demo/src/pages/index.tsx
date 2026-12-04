@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSetRecoilState } from 'recoil';
 
 import MemoHeader from '../features/memo/MemoHeader';
 import MemoFeature from '../features/memo';
@@ -9,6 +10,7 @@ import SortSwitch from '../components/molecules/SortSwitch';
 
 import useBackButton from '../hooks/useBackButton';
 import useConfig from '../hooks/useConfig';
+import SyncState from '../store/sync/syncState';
 
 export interface IndexPageProps {}
 
@@ -18,6 +20,7 @@ const IndexPage: React.FC<IndexPageProps> = () => {
   const [isLog, setIsLog] = useState(false);
   const [isExitModal, setIsExitModal] = useState(false);
   const { memoConfig, handleSort, initMemoConfig } = useConfig();
+  const setSyncState = useSetRecoilState(SyncState);
 
   const closeSettingModal = () => setIsSetting(false);
   const closeExitModal = () => setIsExitModal(false);
@@ -41,6 +44,28 @@ const IndexPage: React.FC<IndexPageProps> = () => {
   useEffect(() => {
     initMemoConfig();
   }, []);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setSyncState(prev => ({
+        ...prev,
+        status: prev.status === 'offline' ? 'idle' : prev.status,
+      }));
+    };
+    const handleOffline = () => {
+      setSyncState(prev => ({
+        ...prev,
+        status: 'offline',
+      }));
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [setSyncState]);
 
   return (
     // 1. 전체 배경: 테트리스 그리드 느낌의 아주 연한 회색 배경

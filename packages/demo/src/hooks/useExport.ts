@@ -1,18 +1,69 @@
 import { Capacitor } from '@capacitor/core';
-import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { download } from 'isa-util'; // 기존 웹용 다운로드 유틸
+import { download } from 'isa-util';
 
-import MemoApi from '../api/memoApi';
-
-import type { MemoListStateProps } from '../store/memo/memoListState';
-
-const MemoSignal = new MemoApi();
+import type { BlockEntity } from '../domain/block';
+import { getBlockDefinition } from '../domain/blockRegistry';
+import { createBackupPayload } from '../domain/migration';
+import { getBlockRepository } from '../repositories';
 
 export interface UseExportProps {}
 
 const useExport = () => {
+  const convertToMarkdown = (data: Array<BlockEntity>) => {
+    return data.reduce((result, block) => {
+      return result + getBlockDefinition(block.type).toMarkdown(block);
+    }, `# memo\n\n`);
+  };
+
+  const convertToHTML = (data: Array<BlockEntity>) => {
+    return data.reduce((result, block) => {
+      return result + getBlockDefinition(block.type).toHtml(block);
+    }, '');
+  };
+
+  const blobToText = (blob: Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsText(blob);
+    });
+  };
+
+  const saveAndShare = async (
+    content: Blob,
+    fileName: string,
+    mimeType: string
+  ) => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const textData = await blobToText(content);
+        const fullFileName = `${fileName}.${mimeType}`;
+
+        const result = await Filesystem.writeFile({
+          path: fullFileName,
+          data: textData,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8,
+        });
+
+        await Share.share({
+          title: 'Export Memo',
+          url: result.uri,
+        });
+      } catch (error) {
+        console.error('Native export failed', error);
+      }
+    } else {
+      download(content, fileName, mimeType);
+    }
+  };
+
   const exportHTML = async () => {
+    const repo = await getBlockRepository();
+    const blocks = await repo.getAllBlocks();
     const data = new Blob(
       [
         `
@@ -67,7 +118,6 @@ const useExport = () => {
             max-height: 300px;
             overflow-y: auto;
         }
-        /* 메모 스타일 */
         textarea {
             width: 100%;
             border: none;
@@ -79,7 +129,6 @@ const useExport = () => {
             padding: 0;
             background: transparent;
         }
-        /* 할 일/노트 리스트 스타일 */
         ul, ol {
             margin: 0;
             padding: 0;
@@ -109,7 +158,7 @@ const useExport = () => {
         <h1>My Memos</h1>
     </header>
     <main>
-        ${convertToHTML(await MemoSignal.getMemoList())}
+        ${convertToHTML(blocks)}
     </main>
 </body>
 </html>`,
@@ -118,119 +167,34 @@ const useExport = () => {
         type: 'text/plain',
       }
     );
-    saveAndShare(data, `meme_${Date.now()}`, 'html');
+    saveAndShare(data, `memoflow_${Date.now()}`, 'html');
   };
+
   const exportJSON = async () => {
-    const data = new Blob([JSON.stringify(await MemoSignal.getMemoList())], {
+    const repo = await getBlockRepository();
+    const [allBlocks, config, deviceId] = await Promise.all([
+      repo.getAllBlocks({ includeDeleted: true }),
+      repo.getConfig(),
+      repo.getMeta<string>('deviceId'),
+    ]);
+    const payload = createBackupPayload(
+      allBlocks,
+      config,
+      deviceId ?? undefined
+    );
+    const data = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'text/plain',
     });
-    saveAndShare(data, `meme_${Date.now()}`, 'json');
+    saveAndShare(data, `memoflow_${Date.now()}`, 'json');
   };
+
   const exportMD = async () => {
-    const data = new Blob(
-      ['\ufeff' + convertToMarkdown(await MemoSignal.getMemoList())],
-      {
-        type: 'text/plain',
-      }
-    );
-    saveAndShare(data, `meme_${Date.now()}`, 'md');
-  };
-  const convertToMarkdown = (data: Array<MemoListStateProps>) => {
-    const result = data.reduce((r, c) => {
-      switch (c.type) {
-        case 'memo':
-          r += `\`${c.props}\`\n\n`;
-          break;
-        case 'todo':
-          r += `- ${c.props.map(item => item.todo).join(`\n- `)}\n\n`;
-          break;
-        case 'note':
-          r += `---\n${c.props
-            .map((item, idx) => `${idx} ${item.value}`)
-            .join('\n')}\n\n---\n\n`;
-          break;
-        case 'draft':
-          r += `## Draft (초안)\n\n${c.props}\n\n---\n\n`;
-          break;
-        default:
-          break;
-      }
-
-      return r;
-    }, `# memo\n\n`);
-    return result;
-  };
-  const convertToHTML = (data: Array<MemoListStateProps>) => {
-    const result = data.reduce((r, c) => {
-      switch (c.type) {
-        case 'memo':
-          r += `<section><textarea>${c.props}</textarea></section>`;
-          break;
-        case 'todo':
-          r += `<section>
-          <ul>
-          ${c.props.map(item => `<li>${item.todo}</li>`).join('')}
-            </ul>
-            </section>`;
-          break;
-        case 'note':
-          r += `<section>
-          <ol>
-          ${c.props.map((item, idx) => `<li>${item.value}</li>`).join('\n')}
-            </ol>
-            </section>`;
-          break;
-        case 'draft':
-          r += `
-    <section class="draft-section" style="grid-column: 1 / -1; width: 100%; height: auto; min-height: 300px;">
-      <h3 style="color: #4dabf7;">📝 Draft</h3>
-      <div style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.8;">${c.props}</div>
-    </section>`;
-          break;
-        default:
-          break;
-      }
-
-      return r;
-    }, '');
-    return result;
-  };
-  const blobToText = (blob: Blob): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsText(blob);
+    const repo = await getBlockRepository();
+    const blocks = await repo.getAllBlocks();
+    const data = new Blob(['\ufeff' + convertToMarkdown(blocks)], {
+      type: 'text/plain',
     });
-  };
-  const saveAndShare = async (
-    content: Blob,
-    fileName: string,
-    mimeType: string
-  ) => {
-    // 현재 실행 환경이 네이티브(Android/iOS)인지 확인
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const textData = await blobToText(content);
-        const fullFileName = `${fileName}.${mimeType}`;
-
-        const result = await Filesystem.writeFile({
-          path: fullFileName,
-          data: textData,
-          directory: Directory.Cache,
-          encoding: Encoding.UTF8,
-        });
-
-        await Share.share({
-          title: 'Export Memo',
-          url: result.uri,
-        });
-      } catch (error) {
-        console.error('Native export failed', error);
-      }
-    } else {
-      download(content, fileName, mimeType);
-    }
+    saveAndShare(data, `memoflow_${Date.now()}`, 'md');
   };
 
   return {
