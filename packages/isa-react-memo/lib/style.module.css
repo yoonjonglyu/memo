@@ -1,89 +1,364 @@
 .memobox {
-  max-width: 240px;
+  --memo-m: #008b8b;
+  --memo-o: #5d6dff;
+  --memo-m2: #ff8c00;
+  --memo-e: #ff5f5f;
+  --memo-surface: #ffffff;
+  --memo-surface-alt: #f9fafb;
+  --memo-text: #1f2937;
+  --memo-muted: #6b7280;
+  --memo-border: #e5e7eb;
+  --memo-shadow: rgba(0, 0, 0, 0.12);
+
   width: 100%;
-  height: 200px;
+  min-height: 180px;
   margin: 0;
-  padding: 4px;
-  border: 1px solid;
-  box-shadow: 1px 1px gray;
-  word-break: break-all;
-  overflow: hidden;
+  padding: 12px;
+  background: var(--memo-surface);
+  color: var(--memo-text);
+  border: 1px solid var(--memo-border);
+  border-top-width: 6px;
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 0 var(--memo-shadow);
+  word-break: break-word;
   overflow-y: auto;
   box-sizing: border-box;
-}
-.memobox::-webkit-scrollbar {
-  display: none;
-}
-@media screen and (max-width: 920px) {
-  .memobox {
-    max-width: unset;
-  }
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.memobox .textarea {
+.memobox:hover {
+  transform: translateY(-2px);
+}
+
+.memobox::-webkit-scrollbar {
+  width: 5px;
+}
+
+.memobox::-webkit-scrollbar-thumb {
+  background: var(--memo-border);
+  border-radius: 9999px;
+}
+
+.memobox[data-theme='dark'] {
+  --memo-surface: #1f2937;
+  --memo-surface-alt: #161f2d;
+  --memo-text: #f3f4f6;
+  --memo-muted: #9ca3af;
+  --memo-border: #374151;
+  --memo-shadow: rgba(0, 0, 0, 0.45);
+}
+
+.memobox[data-theme='tetris'] {
+  --memo-m: #00c4c4;
+  --memo-o: #7c8bff;
+  --memo-m2: #ff9f1c;
+  --memo-e: #ff5964;
+  --memo-surface: #131a2e;
+  --memo-surface-alt: #0f1526;
+  --memo-text: #eef2ff;
+  --memo-muted: #94a3b8;
+  --memo-border: #273252;
+  --memo-shadow: rgba(0, 0, 0, 0.55);
+}
+
+.colorM {
+  border-top-color: var(--memo-m);
+}
+.colorO {
+  border-top-color: var(--memo-o);
+}
+.colorM2 {
+  border-top-color: var(--memo-m2);
+}
+.colorE {
+  border-top-color: var(--memo-e);
+}
+
+.compactBox {
+  min-height: auto;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.compactText {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--memo-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compactHint {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--memo-muted);
+  flex-shrink: 0;
+}
+
+.textarea {
   width: 100%;
-  height: 100%;
+  min-height: 140px;
   resize: none;
   outline: none;
   border: none;
+  background: transparent;
+  color: var(--memo-text);
   font-size: 0.9rem;
-  word-break: break-all;
-  overflow: hidden;
-  overflow-y: auto;
-}
-.memobox .textarea::-webkit-scrollbar {
-  display: none;
-}
-
-.memobox .todoinput {
-  float: left;
-  width: calc(100% - 22px);
-  height: 21px;
-  padding: 1px 2px;
-  margin: 0 auto;
-  font-size: 1rem;
-  border: 0.5px solid #00000053;
+  line-height: 1.6;
+  font-family: inherit;
   box-sizing: border-box;
 }
-.memobox .todoInputButton {
-  clear: both;
-  width: 20px;
-  height: 21px;
-  padding: 0;
-  margin: 0 auto;
-  margin-left: 2px;
-  font-size: 13px;
-  color: #222222d3;
-  vertical-align: top;
-  border: 0.5px solid #00000053;
+
+.draftArea {
+  min-height: 240px;
+  font-size: 1rem;
+  line-height: 1.75;
 }
-.memobox .todolist {
+
+.charCount {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--memo-muted);
+}
+
+.todoForm {
   display: flex;
-  flex-flow: column nowrap;
-  gap: 3px;
-  margin: 3px auto;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.todoinput {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  color: var(--memo-text);
+  background: var(--memo-surface-alt);
+  border: 1.5px solid var(--memo-border);
+  border-radius: 2px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.todoinput:focus {
+  border-color: var(--memo-o);
+}
+
+.todoInputButton {
+  padding: 0 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--memo-o);
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.todolist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
-  overflow: none;
+  max-height: 200px;
   overflow-y: auto;
 }
-.memobox .todolist::-webkit-scrollbar {
-  display: none;
-}
-.memobox .todolist li {
+
+.todolist li {
   display: flex;
   align-items: center;
-  margin: 0;
-  padding: 3px;
-  font-size: 0.8rem;
-  background: #80808037;
-  border-radius: 3px;
-}
-.memobox .todoDelectbutton {
-  height: 24px;
-  margin: auto;
-  margin-right: 0;
-  background: none;
-  border: 0.5px solid #00000053;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  background: var(--memo-surface-alt);
   border-radius: 2px;
+}
+
+.todoText {
+  flex: 1;
+}
+
+.todoDone {
+  text-decoration: line-through;
+  color: var(--memo-muted);
+}
+
+.todoDelectbutton {
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--memo-muted);
+  background: transparent;
+  border: 1px solid var(--memo-border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.clearBtn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #ffffff;
+  background: var(--memo-o);
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.noteTitle {
+  width: 100%;
+  padding: 4px 0 8px;
+  margin-bottom: 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--memo-text);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--memo-border);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.noteRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.noteInput {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 0.88rem;
+  color: var(--memo-text);
+  background: transparent;
+  border: none;
+  border-left: 2px solid var(--memo-border);
+  outline: none;
+}
+
+.noteInput:focus {
+  border-left-color: var(--memo-m2);
+}
+
+.labelInput {
+  width: 100%;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--memo-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--memo-border);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.metricRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.bigNumber {
+  font-size: 1.85rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.statusTag {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--memo-muted);
+}
+
+.progressTrack {
+  width: 100%;
+  height: 6px;
+  background: var(--memo-surface-alt);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.progressBarM {
+  height: 100%;
+  background: var(--memo-m);
+  transition: width 0.25s ease;
+}
+
+.progressBarM2 {
+  height: 100%;
+  background: var(--memo-m2);
+  transition: width 0.25s ease;
+}
+
+.controlsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.btnGroup {
+  display: flex;
+  gap: 4px;
+}
+
+.pillBtn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--memo-text);
+  background: var(--memo-surface-alt);
+  border: 1px solid var(--memo-border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.primaryBtn {
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--memo-m2);
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.primaryBtnTeal {
+  padding: 5px 12px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--memo-m);
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
 }

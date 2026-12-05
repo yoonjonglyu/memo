@@ -24,7 +24,7 @@
   - *참고*: `README.md`에는 `yarn` 명령 예시가 남아 있으나 실제 락파일(`pnpm-lock.yaml`)과 설정은 `pnpm` 기준입니다.
 - **패키지 목록**:
   1. `packages/demo` (`memo-flow`, `v2.0.7`): 메인 크로스 플랫폼 애플리케이션 (Web / PWA / Android / Electron)
-  2. `packages/isa-react-memo` (`isa-react-memo`, `v0.0.5`): `memo` / `todo` 2종 카드를 외부 배포용으로 분리한 경량 React 컴포넌트 라이브러리 (`babel` 트랜스파일 + `tsc --emitDeclarationOnly`). 현재 `packages/demo`는 이 패키지를 직접 참조하지 않고 `src/` 내 자체 컴포넌트를 사용합니다.
+  2. `packages/isa-react-memo` (`isa-react-memo`, `v1.0.0`): 6종 테트리스 블록(`Memo`, `Todo`, `Note`, `Draft`, `Timer`, `Counter`), 테마(`light`/`dark`/`tetris`), v1/v2 백업 마이그레이션(`parseBackupPayload`) 및 LWW 병합·필터 유틸(`mergeBlocksLWW`, `extractTagsFromBlocks`, `matchesBlockFilter`)을 제공하는 독립 React 컴포넌트 라이브러리 (`babel` 트랜스파일 + `tsc --emitDeclarationOnly`). 현재 `packages/demo`는 자체 `src/` 구현을 사용합니다.
 
 ---
 
@@ -140,7 +140,7 @@
   - 타입 검사: `node ..\..\node_modules\typescript\bin\tsc --noEmit`
   - 단위 테스트: `node ..\..\node_modules\jest\bin\jest.js --watchAll=false --coverage=false --runInBand`
   - 프로덕션 빌드: `$env:NODE_ENV="production"; node ..\..\node_modules\webpack\bin\webpack.js --env env=prod`
-- `packages/isa-react-memo`: `publish:npm`으로 Babel 트랜스파일 및 `tsc` `.d.ts` 선언 파일 생성 (`dist/`)
+- `packages/isa-react-memo`: `pnpm --filter isa-react-memo build` (`babel` 트랜스파일 + `tsc` `.d.ts` 생성 → `dist/`), `pnpm --filter isa-react-memo test` (`node __tests__/isa-react-memo.test.js`)
 
 ---
 

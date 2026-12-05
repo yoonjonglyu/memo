@@ -1,53 +1,66 @@
 # `isa-react-memo`
 
+Tetris-inspired, local-first React block components (`Memo`, `Todo`, `Note`, `Draft`, `Timer`, `Counter`) with built-in theme presets (`light` / `dark` / `tetris`), compact folding, and v1/v2 backup & LWW sync utilities.
+
 ## Install
 
-1. yarn
-
 ```shell
-yarn add isa-react-memo
-```
-
-2. npm
-
-```shell
+pnpm add isa-react-memo
+# or
 npm i isa-react-memo
 ```
 
 ## Usage
 
-```js
-import React, {useState} from 'react';
-import IsaReactMemo from 'isa-react-memo',
+### Unified Component (`IsaReactMemo`)
 
-const TestApp = () => {
+```tsx
+import React, { useState } from 'react';
+import IsaReactMemo from 'isa-react-memo';
+
+const App = () => {
   const [memo, setMemo] = useState('');
   return (
-    <IsaReactMemo type={'memo'} value={memo} onChange={(e) => setMemo(e.target.value)} />
+    <IsaReactMemo
+      type="memo"
+      value={memo}
+      theme="tetris"
+      onChange={e => setMemo(e.target.value)}
+    />
   );
 };
 ```
 
-## Props
+### Supported Block Types (`type`)
 
-1. `type`: memo or todo select components type.
+1. `memo` (`MemoProps`) — Quick memo textarea (`blockColor?: 'm' | 'o' | 'm2' | 'e'`, `theme?: 'light' | 'dark' | 'tetris'`, `size?: 'normal' | 'wide' | 'compact'`, `onExpand?`)
+2. `todo` (`TodoProps`) — Checklist with optional `clearBlockHandler` when all items are completed
+3. `note` (`NoteProps`) — Title + structured note lines (`onChangeItem`, `addItemHandler`, `deleteItemHandler`)
+4. `draft` (`DraftProps`) — Long-form writing card with live character counter
+5. `timer` (`TimerProps`) — Focus countdown timer with `5m` / `10m` / `25m` presets and `onComplete`
+6. `counter` (`CounterProps`) — Check-in/tally counter with optional `target` progress bar
 
-### MemoProps
+### Named Exports & Domain Utilities
 
-1. `value: string;`
-2. `onChange: React.ChangeEventHandler<HTMLTextAreaElement>;`
-3. `containerProps?: React.HTMLAttributes<HTMLDivElement>;`
-4. `textAreaProps?: React.HTMLAttributes<HTMLTextAreaElement>;`
+```ts
+import {
+  MemoBox,
+  Memo,
+  Todo,
+  Note,
+  Draft,
+  Timer,
+  Counter,
+  parseBackupPayload,
+  createBackupPayload,
+  mergeBlocksLWW,
+  extractTagsFromBlocks,
+  matchesBlockFilter,
+} from 'isa-react-memo';
+```
 
-### TodoProps
-
-1. `todoItem: Array<{ isAvail: boolean; todo: string }>;`
-2. `addItemHandler: (todo: string) => void;`
-3. `checkItemHandler: (idx: number) => void;`
-4. `deleteItemHandler: (idx: number) => void;`
-5. `containerProps?: React.HTMLAttributes<HTMLDivElement>;`
-6. `inputProps?: React.HTMLAttributes<HTMLInputElement>;`
-7. `listProps?: React.HTMLAttributes<HTMLUListElement>;`
+- `parseBackupPayload(raw)`: Losslessly parses both legacy v1 arrays (`{ idx, type, props }[]`) and `schemaVersion: 2` backups.
+- `mergeBlocksLWW(localBlocks, remoteBlocks, remoteSchemaVersion)`: Per-block Last-Write-Wins merge with tombstone propagation.
 
 ## LICENSE
 

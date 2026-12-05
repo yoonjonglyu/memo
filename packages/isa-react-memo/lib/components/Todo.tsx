@@ -1,84 +1,124 @@
 import React from 'react';
 
+import type {
+  BlockColor,
+  BlockSize,
+  ThemePreset,
+  TodoItem,
+} from '../domain/types';
+import style from '../style.module.css';
 import MemoBox from './MemoBox';
 
-import style from '../style.module.css';
-
 export interface TodoProps {
-  todoItem: Array<{ isAvail: boolean; todo: string }>;
+  todoItem: Array<TodoItem>;
   addItemHandler: (todo: string) => void;
   checkItemHandler: (idx: number) => void;
   deleteItemHandler: (idx: number) => void;
+  clearBlockHandler?: () => void;
   containerProps?: React.HTMLAttributes<HTMLDivElement>;
-  inputProps?: React.HTMLAttributes<HTMLInputElement>;
+  inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   listProps?: React.HTMLAttributes<HTMLUListElement>;
+  blockColor?: BlockColor;
+  theme?: ThemePreset;
+  size?: BlockSize;
+  onExpand?: () => void;
 }
 
-const Todo: React.FC<TodoProps> = (props) => {
-  const {
-    todoItem,
-    addItemHandler,
-    checkItemHandler,
-    deleteItemHandler,
-    containerProps,
-    inputProps,
-    listProps,
-  } = props;
+const Todo: React.FC<TodoProps> = ({
+  todoItem,
+  addItemHandler,
+  checkItemHandler,
+  deleteItemHandler,
+  clearBlockHandler,
+  containerProps,
+  inputProps,
+  listProps,
+  blockColor = 'o',
+  theme = 'light',
+  size = 'normal',
+  onExpand,
+}) => {
+  const doneCount = todoItem?.filter(item => item.isAvail).length ?? 0;
+  const totalCount = todoItem?.length ?? 0;
+  const isAllDone = totalCount > 0 && doneCount === totalCount;
 
-  const handleInsert: React.KeyboardEventHandler<HTMLInputElement> = (
-    event,
-  ) => {
-    if (event.key === 'Enter') {
-      const input = event.target as HTMLInputElement;
-      handleAddTodo(input);
-    }
-  };
-  const handleAddTodo = (input: HTMLInputElement) => {
-    if (input.value.trim().length > 0) {
+  const handleSubmit: React.FormEventHandler<HTMLFormElement> = e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const input = form.elements[0] as HTMLInputElement | undefined;
+    if (input && input.value.trim().length > 0) {
       addItemHandler(input.value);
       input.value = '';
     }
   };
 
   return (
-    <MemoBox {...containerProps}>
-      <input
-        {...inputProps}
-        className={[style.todoinput, inputProps?.className].join(' ')}
-        onKeyUp={handleInsert}
-      />
+    <MemoBox
+      {...containerProps}
+      blockColor={blockColor}
+      theme={theme}
+      size={size}
+      compactPreview={`${doneCount}/${totalCount} done${
+        todoItem?.[0]?.todo ? ` • ${todoItem[0].todo}` : ''
+      }`}
+      onExpand={onExpand}
+    >
+      <form className={style.todoForm} onSubmit={handleSubmit}>
+        <input
+          placeholder="Add todo..."
+          {...inputProps}
+          className={[style.todoinput, inputProps?.className]
+            .filter(Boolean)
+            .join(' ')}
+        />
+        <button className={style.todoInputButton} type="submit">
+          +
+        </button>
+      </form>
 
-      <button
-        className={style.todoInputButton}
-        type='button'
-        onClick={(e) => {
-          const input = e.target as HTMLButtonElement;
-          handleAddTodo(input.previousElementSibling as HTMLInputElement);
-        }}>
-        ↵
-      </button>
       <ul
         {...listProps}
-        className={[style.todolist, listProps?.className].join(' ')}>
-        {todoItem?.map((item, idx) => {
-          return (
-            <li key={idx}>
-              <input
-                type='checkbox'
-                checked={item.isAvail}
-                onClick={() => checkItemHandler(idx)}
-                readOnly
-              />
+        className={[style.todolist, listProps?.className]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {todoItem?.map((item, idx) => (
+          <li key={idx}>
+            <input
+              type="checkbox"
+              checked={item.isAvail}
+              onChange={() => checkItemHandler(idx)}
+            />
+            <span
+              className={[
+                style.todoText,
+                item.isAvail ? style.todoDone : undefined,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               {item.todo}
-              <button
-                className={style.todoDelectbutton}
-                onClick={() => deleteItemHandler(idx)}>
-                X
-              </button>
-            </li>
-          );
-        })}
+            </span>
+            <button
+              type="button"
+              className={style.todoDelectbutton}
+              onClick={() => deleteItemHandler(idx)}
+            >
+              X
+            </button>
+          </li>
+        ))}
       </ul>
+
+      {isAllDone && clearBlockHandler && (
+        <button
+          type="button"
+          className={style.clearBtn}
+          onClick={clearBlockHandler}
+        >
+          Clear Block
+        </button>
+      )}
     </MemoBox>
   );
 };

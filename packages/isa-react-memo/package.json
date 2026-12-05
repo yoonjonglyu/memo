@@ -1,9 +1,13 @@
 {
   "name": "isa-react-memo",
-  "version": "0.0.5",
-  "description": "react component",
+  "version": "1.0.0",
+  "description": "Tetris-inspired local-first React memo & volatile planner components (Memo, Todo, Note, Draft, Timer, Counter)",
   "keywords": [
     "react",
+    "memo",
+    "todo",
+    "planner",
+    "local-first",
     "isa"
   ],
   "author": "Isa <yunjonglyu@gmail.com> (yunjongryu)",
@@ -20,8 +24,13 @@
     "url": "git+https://github.com/yoonjonglyu/memo.git"
   },
   "scripts": {
-    "publish:npm": "rimraf dist && babel lib -d dist -x .tsx,.ts -D --ignore **/*.test.ts",
-    "postpublish:npm": "tsc --declaration --allowJs --emitDeclarationOnly --outDir dist"
+    "build": "rimraf dist && babel lib -d dist -x .tsx,.ts -D --ignore \"**/*.test.ts,**/*.test.tsx\" && tsc --declaration --emitDeclarationOnly --outDir dist",
+    "typecheck": "tsc --noEmit",
+    "test": "node __tests__/isa-react-memo.test.js",
+    "publish:npm": "pnpm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
   },
   "bugs": {
     "url": "https://github.com/yoonjonglyu/memo/issues"

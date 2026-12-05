@@ -1,14 +1,18 @@
 import React from 'react';
 
-import MemoBox from './MemoBox';
-
+import type { BlockColor, BlockSize, ThemePreset } from '../domain/types';
 import style from '../style.module.css';
+import MemoBox from './MemoBox';
 
 export interface MemoProps {
   value: string;
   onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
   containerProps?: React.HTMLAttributes<HTMLDivElement>;
-  textAreaProps?: React.HTMLAttributes<HTMLTextAreaElement>;
+  textAreaProps?: React.TextareaHTMLAttributes<HTMLTextAreaElement>;
+  blockColor?: BlockColor;
+  theme?: ThemePreset;
+  size?: BlockSize;
+  onExpand?: () => void;
 }
 
 const Memo: React.FC<MemoProps> = ({
@@ -16,12 +20,26 @@ const Memo: React.FC<MemoProps> = ({
   onChange,
   containerProps,
   textAreaProps,
+  blockColor = 'm',
+  theme = 'light',
+  size = 'normal',
+  onExpand,
 }) => {
   return (
-    <MemoBox>
+    <MemoBox
+      {...containerProps}
+      blockColor={blockColor}
+      theme={theme}
+      size={size}
+      compactPreview={value.trim() || 'Empty Memo'}
+      onExpand={onExpand}
+    >
       <textarea
+        placeholder="type Memo..."
         {...textAreaProps}
-        className={[style.textarea, textAreaProps?.className].join(' ')}
+        className={[style.textarea, textAreaProps?.className]
+          .filter(Boolean)
+          .join(' ')}
         value={value}
         onChange={onChange}
       />
