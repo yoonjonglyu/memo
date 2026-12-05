@@ -17,7 +17,6 @@ header {
 
 /* 전역 폰트 및 배경 설정 */
 @layer base {
-  
   *,
   ::before,
   ::after {
@@ -54,4 +53,105 @@ header {
   ::-webkit-scrollbar-track {
     @apply bg-transparent;
   }
+}
+
+/* ===========================
+   Theme Presets: Dark & Tetris
+   =========================== */
+html[data-theme='dark'],
+html[data-theme='tetris'] {
+  color-scheme: dark;
+}
+
+html[data-theme='dark'] {
+  --memo-bg: #111827;
+  --memo-surface: #1f2937;
+  --memo-surface-alt: #161f2d;
+  --memo-text: #f3f4f6;
+  --memo-text-muted: #9ca3af;
+  --memo-border: #374151;
+}
+
+html[data-theme='tetris'] {
+  --color-memo-m: #00c4c4;
+  --color-memo-o: #7c8bff;
+  --color-memo-m2: #ff9f1c;
+  --color-memo-e: #ff5964;
+  --memo-bg: #0b1020;
+  --memo-surface: #131a2e;
+  --memo-surface-alt: #0f1526;
+  --memo-text: #eef2ff;
+  --memo-text-muted: #94a3b8;
+  --memo-border: #273252;
+}
+
+html[data-theme='dark'] body,
+html[data-theme='tetris'] body {
+  background-color: var(--memo-bg);
+  color: var(--memo-text);
+}
+
+html[data-theme='dark'] .bg-gray-50,
+html[data-theme='tetris'] .bg-gray-50 {
+  background-color: var(--memo-bg);
+}
+
+html[data-theme='tetris'] .bg-gray-50 {
+  background-image:
+    linear-gradient(to right, rgba(124, 139, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 139, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-white\/80,
+html[data-theme='dark'] .bg-white\/70,
+html[data-theme='tetris'] .bg-white,
+html[data-theme='tetris'] .bg-white\/80,
+html[data-theme='tetris'] .bg-white\/70 {
+  background-color: var(--memo-surface);
+}
+
+html[data-theme='dark'] .bg-gray-100,
+html[data-theme='tetris'] .bg-gray-100 {
+  background-color: var(--memo-surface-alt);
+}
+
+html[data-theme='dark'] .text-gray-900,
+html[data-theme='dark'] .text-gray-800,
+html[data-theme='dark'] .text-gray-700,
+html[data-theme='tetris'] .text-gray-900,
+html[data-theme='tetris'] .text-gray-800,
+html[data-theme='tetris'] .text-gray-700 {
+  color: var(--memo-text);
+}
+
+html[data-theme='dark'] .text-gray-600,
+html[data-theme='dark'] .text-gray-500,
+html[data-theme='dark'] .text-gray-400,
+html[data-theme='tetris'] .text-gray-600,
+html[data-theme='tetris'] .text-gray-500,
+html[data-theme='tetris'] .text-gray-400 {
+  color: var(--memo-text-muted);
+}
+
+html[data-theme='dark'] .border-gray-200,
+html[data-theme='dark'] .border-gray-100,
+html[data-theme='dark'] .border-gray-300,
+html[data-theme='tetris'] .border-gray-200,
+html[data-theme='tetris'] .border-gray-100,
+html[data-theme='tetris'] .border-gray-300 {
+  border-color: var(--memo-border);
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] textarea,
+html[data-theme='tetris'] input,
+html[data-theme='tetris'] textarea {
+  color: var(--memo-text);
+}
+
+html[data-theme='dark'] .hover\:bg-gray-100:hover,
+html[data-theme='tetris'] .hover\:bg-gray-100:hover {
+  background-color: var(--memo-surface-alt);
 }

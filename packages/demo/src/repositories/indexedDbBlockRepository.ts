@@ -306,6 +306,37 @@ export class IndexedDBBlockRepository implements BlockRepository {
     });
   }
 
+  async restoreBlock(
+    id: string,
+    restoredAt: number = Date.now(),
+    options?: { clearExpired?: boolean }
+  ): Promise<void> {
+    await this.init();
+    const existing = await this.getBlockById(id);
+    if (!existing) return;
+
+    await this.upsertBlock({
+      ...existing,
+      deletedAt: null,
+      ...(options?.clearExpired ? { expiresAt: null } : {}),
+      updatedAt: Math.max(existing.updatedAt, restoredAt),
+    });
+  }
+
+  async hardDeleteBlock(id: string): Promise<void> {
+    await this.init();
+    await this.deleteManyBlockIds([id]);
+  }
+
+  async clearTombstones(): Promise<void> {
+    await this.init();
+    const raw = await this.getAllBlocksRaw();
+    const tombstoneIds = raw
+      .filter(block => block.deletedAt !== null)
+      .map(block => block.id);
+    await this.deleteManyBlockIds(tombstoneIds);
+  }
+
   async getConfig(): Promise<MemoConfigStateProps> {
     await this.init();
     const config = await this.runTransaction<MemoConfigStateProps | null>(

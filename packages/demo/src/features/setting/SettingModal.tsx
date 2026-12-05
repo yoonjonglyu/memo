@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 
 import LargeButton from '../../components/atoms/LargeButton';
 import Modal from '../../components/molecules/Modal';
+import useConfig from '../../hooks/useConfig';
 import useGoogleDrive, {
   type SyncPreviewState,
 } from '../../hooks/useGoogleDrive';
 import { ModalPortal } from '../../providers/ModalProvider';
+import type { ThemePreset } from '../../store/config/memoConfigState';
 
 export interface SettingModalProps {
   handleStep: Function;
@@ -24,6 +26,7 @@ const SettingModal: React.FC<SettingModalProps> = ({
   handleStep,
   closeModal,
 }) => {
+  const { memoConfig, handleTheme } = useConfig();
   const {
     connect,
     previewSync,
@@ -152,6 +155,13 @@ const SettingModal: React.FC<SettingModalProps> = ({
                   safely upgrade it to v2 without data loss.
                 </div>
               )}
+              {((summary.logsAddedFromLocal ?? 0) > 0 ||
+                (summary.logsAddedFromRemote ?? 0) > 0) && (
+                <div className="p-2 text-[11px] bg-gray-50 border-l-4 border-memo-m text-gray-600">
+                  Flow Logs: +{summary.logsAddedFromLocal ?? 0} local / +
+                  {summary.logsAddedFromRemote ?? 0} drive
+                </div>
+              )}
             </div>
           ) : (
             <div className="py-8 text-center px-4">
@@ -243,12 +253,48 @@ const SettingModal: React.FC<SettingModalProps> = ({
                 </LargeButton>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                <LargeButton
+                  className="bg-memo-m2!"
+                  onClick={() => handleStep(4)}
+                >
+                  Trash
+                </LargeButton>
+                <LargeButton
+                  className="bg-memo-o!"
+                  onClick={() => handleStep(5)}
+                >
+                  Snapshots
+                </LargeButton>
+              </div>
+
               <LargeButton
-                className="bg-memo-m2!"
+                className="bg-gray-700!"
                 onClick={() => handleStep(3)}
               >
                 Get Started
               </LargeButton>
+
+              {/* 테마 프리셋 선택 */}
+              <div className="grid grid-cols-3 gap-1.5 pt-1">
+                {(['light', 'dark', 'tetris'] as ThemePreset[]).map(preset => {
+                  const active = (memoConfig.theme ?? 'light') === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleTheme(preset)}
+                      className={`py-2 text-[11px] font-black uppercase border-2 rounded-tetris transition-colors ${
+                        active
+                          ? 'border-memo-o bg-memo-o text-white'
+                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-400'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* 앱 정보 영역: 테트리스 블록 하단에 붙은 작은 정보 텍스트 느낌 */}

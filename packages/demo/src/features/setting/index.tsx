@@ -5,6 +5,8 @@ import SettingModal from './SettingModal';
 import SettingImport from './SettingImport';
 import SettingExport from './SettingExport';
 import SettingDownload from './SettingDownload';
+import SettingSnapshots from './SettingSnapshots';
+import SettingTrash from './SettingTrash';
 
 import useDownload from '../../hooks/useDownload';
 
@@ -77,6 +79,10 @@ const SettingStep: React.FC<SettingStepProps> = ({
       return <SettingExport handleStep={handleStep} />;
     case 3:
       return <SettingDownload handleStep={handleStep} />;
+    case 4:
+      return <SettingTrash handleStep={handleStep} />;
+    case 5:
+      return <SettingSnapshots handleStep={handleStep} />;
     default:
       return <SettingModal handleStep={handleStep} closeModal={closeModal} />;
   }

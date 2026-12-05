@@ -7,7 +7,13 @@ import {
 } from '../domain/migration';
 import { getBlockRepository } from '../repositories';
 import { fetchRemoteBackup, uploadFlow } from '../services/driveService';
-import { mergeBlocksLWW, type SyncMergeResult } from '../services/syncEngine';
+import { captureLocalSnapshot } from '../services/snapshotService';
+import {
+  mergeBlocksLWW,
+  mergeLogs,
+  type SyncMergeResult,
+} from '../services/syncEngine';
+import { FlowLogState } from '../store/log/flowLogState';
 import SyncState from '../store/sync/syncState';
 
 import useGoogleAuth from './useGoogleAuth';
@@ -30,6 +36,7 @@ const useGoogleDrive = () => {
   const { initMemo } = useMemo();
   const { addActivityLog } = useLog();
   const { signIn } = useGoogleAuth();
+  const [flowLogs, setFlowLogs] = useRecoilState(FlowLogState);
   const [syncState, setSyncState] = useRecoilState(SyncState);
   const [feedback, setFeedback] = useState<SyncFeedback | null>(null);
 
@@ -102,7 +109,10 @@ const useGoogleDrive = () => {
 
       let mergeResult: SyncMergeResult;
       if (!remote.exists) {
-        mergeResult = mergeBlocksLWW(localAll, [], 2);
+        mergeResult = mergeBlocksLWW(localAll, [], 2, {
+          localLogs: flowLogs,
+          remoteLogs: [],
+        });
       } else {
         const parsed = parseBackupPayload(remote.rawData, {
           defaultTimestamp: remote.modifiedTime ?? Date.now(),
@@ -110,7 +120,11 @@ const useGoogleDrive = () => {
         mergeResult = mergeBlocksLWW(
           localAll,
           parsed.blocks,
-          parsed.schemaVersion
+          parsed.schemaVersion,
+          {
+            localLogs: flowLogs,
+            remoteLogs: parsed.logs ?? [],
+          }
         );
       }
 
@@ -160,7 +174,12 @@ const useGoogleDrive = () => {
       const { mergeResult, remoteExists } = preview;
 
       if (mergeResult.needsLocalUpdate || mergeResult.upgradedFromLegacy) {
+        await captureLocalSnapshot(repo, 'auto-sync', flowLogs);
         await repo.replaceAllBlocks(mergeResult.mergedBlocks);
+      }
+
+      if (mergeResult.mergedLogs) {
+        setFlowLogs(mergeResult.mergedLogs);
       }
 
       if (mergeResult.needsRemoteUpload || !remoteExists) {
@@ -171,7 +190,8 @@ const useGoogleDrive = () => {
         const payload = createBackupPayload(
           mergeResult.mergedBlocks,
           config,
-          deviceId ?? undefined
+          deviceId ?? undefined,
+          mergeResult.mergedLogs ?? flowLogs
         );
         await uploadFlow(token, payload);
       }
@@ -231,9 +251,13 @@ const useGoogleDrive = () => {
         defaultTimestamp: remote.modifiedTime ?? Date.now(),
       });
       const repo = await getBlockRepository();
+      await captureLocalSnapshot(repo, 'auto-download', flowLogs);
       await repo.replaceAllBlocks(parsed.blocks);
       if (parsed.config) {
         await repo.setConfig(parsed.config);
+      }
+      if (parsed.logs) {
+        setFlowLogs(mergeLogs([], parsed.logs).mergedLogs);
       }
 
       const syncedAt = Date.now();
@@ -289,7 +313,8 @@ const useGoogleDrive = () => {
       const payload = createBackupPayload(
         allBlocks,
         config,
-        deviceId ?? undefined
+        deviceId ?? undefined,
+        flowLogs
       );
       await uploadFlow(token, payload);
 

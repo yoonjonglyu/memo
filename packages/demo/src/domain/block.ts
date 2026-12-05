@@ -1,7 +1,15 @@
 import type { MemoConfigStateProps } from '../store/config/memoConfigState';
+import type { FlowLog } from '../store/log/flowLogState';
 
-export type BlockType = 'memo' | 'todo' | 'note' | 'draft';
+export type BlockType =
+  | 'memo'
+  | 'todo'
+  | 'note'
+  | 'draft'
+  | 'timer'
+  | 'counter';
 export type BlockColor = 'm' | 'o' | 'm2' | 'e';
+export type BlockSize = 'normal' | 'wide' | 'compact';
 
 export interface TodoItem {
   isAvail: boolean;
@@ -14,6 +22,22 @@ export interface NoteItem {
   value: string;
 }
 
+export interface TimerProps {
+  label: string;
+  durationSec: number;
+  remainingSec: number;
+  status: 'idle' | 'running' | 'paused' | 'done';
+  lastStartedAt: number | null;
+  soundEnabled?: boolean;
+}
+
+export interface CounterProps {
+  label: string;
+  count: number;
+  step: number;
+  target?: number;
+}
+
 export interface BlockMetadata {
   id: string;
   idx: string;
@@ -21,6 +45,9 @@ export interface BlockMetadata {
   updatedAt: number;
   deletedAt: number | null;
   order: number;
+  pinned?: boolean;
+  expiresAt?: number | null;
+  size?: BlockSize;
 }
 
 export interface MemoBlock extends BlockMetadata {
@@ -43,7 +70,23 @@ export interface DraftBlock extends BlockMetadata {
   props: string;
 }
 
-export type BlockEntity = MemoBlock | TodoBlock | NoteBlock | DraftBlock;
+export interface TimerBlock extends BlockMetadata {
+  type: 'timer';
+  props: TimerProps;
+}
+
+export interface CounterBlock extends BlockMetadata {
+  type: 'counter';
+  props: CounterProps;
+}
+
+export type BlockEntity =
+  | MemoBlock
+  | TodoBlock
+  | NoteBlock
+  | DraftBlock
+  | TimerBlock
+  | CounterBlock;
 
 export interface LegacyBlockItem {
   id?: string;
@@ -54,6 +97,9 @@ export interface LegacyBlockItem {
   updatedAt?: number;
   deletedAt?: number | null;
   order?: number;
+  pinned?: boolean;
+  expiresAt?: number | null;
+  size?: BlockSize;
 }
 
 export interface MemoFlowBackupV2 {
@@ -62,6 +108,7 @@ export interface MemoFlowBackupV2 {
   deviceId?: string;
   blocks: BlockEntity[];
   config?: MemoConfigStateProps;
+  logs?: FlowLog[];
 }
 
 /**
@@ -94,6 +141,8 @@ export function createOnboardingBlocks(now: number = Date.now()): BlockEntity[] 
       updatedAt: now,
       deletedAt: null,
       order: 0,
+      pinned: false,
+      expiresAt: null,
     },
     {
       id: 'init-2',
@@ -108,6 +157,8 @@ export function createOnboardingBlocks(now: number = Date.now()): BlockEntity[] 
       updatedAt: now + 1,
       deletedAt: null,
       order: 1,
+      pinned: false,
+      expiresAt: null,
     },
     {
       id: 'init-3',
@@ -131,6 +182,8 @@ export function createOnboardingBlocks(now: number = Date.now()): BlockEntity[] 
       updatedAt: now + 2,
       deletedAt: null,
       order: 2,
+      pinned: false,
+      expiresAt: null,
     },
     {
       id: 'init-4',
@@ -142,6 +195,8 @@ export function createOnboardingBlocks(now: number = Date.now()): BlockEntity[] 
       updatedAt: now + 3,
       deletedAt: null,
       order: 3,
+      pinned: false,
+      expiresAt: null,
     },
   ];
 }

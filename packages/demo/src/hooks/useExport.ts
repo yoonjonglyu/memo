@@ -2,15 +2,19 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { download } from 'isa-util';
+import { useRecoilValue } from 'recoil';
 
 import type { BlockEntity } from '../domain/block';
 import { getBlockDefinition } from '../domain/blockRegistry';
 import { createBackupPayload } from '../domain/migration';
 import { getBlockRepository } from '../repositories';
+import { FlowLogState } from '../store/log/flowLogState';
 
 export interface UseExportProps {}
 
 const useExport = () => {
+  const flowLogs = useRecoilValue(FlowLogState);
+
   const convertToMarkdown = (data: Array<BlockEntity>) => {
     return data.reduce((result, block) => {
       return result + getBlockDefinition(block.type).toMarkdown(block);
@@ -180,7 +184,8 @@ const useExport = () => {
     const payload = createBackupPayload(
       allBlocks,
       config,
-      deviceId ?? undefined
+      deviceId ?? undefined,
+      flowLogs
     );
     const data = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'text/plain',

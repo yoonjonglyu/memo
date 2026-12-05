@@ -12,9 +12,11 @@ export interface BlockDefinition {
   color: BlockColor;
   bgClass: string;
   borderClass: string;
+  textClass: string;
   createDefault: (order: number, now?: number) => BlockEntity;
   toMarkdown: (block: BlockEntity) => string;
   toHtml: (block: BlockEntity) => string;
+  extractSearchText: (block: BlockEntity) => string;
 }
 
 export function escapeHtml(value: string): string {
@@ -60,6 +62,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     color: 'm',
     bgClass: 'bg-memo-m',
     borderClass: 'border-memo-m',
+    textClass: 'text-memo-m',
     createDefault: (order: number, now: number = Date.now()) => {
       const id = generateBlockId();
       return {
@@ -71,6 +74,8 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         updatedAt: now,
         deletedAt: null,
         order,
+        pinned: false,
+        expiresAt: null,
       };
     },
     toMarkdown: block => {
@@ -81,6 +86,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       if (block.type !== 'memo') return '';
       return `<section><textarea>${escapeHtml(block.props)}</textarea></section>`;
     },
+    extractSearchText: block => (block.type === 'memo' ? block.props : ''),
   },
   todo: {
     type: 'todo',
@@ -89,6 +95,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     color: 'o',
     bgClass: 'bg-memo-o',
     borderClass: 'border-memo-o',
+    textClass: 'text-memo-o',
     createDefault: (order: number, now: number = Date.now()) => {
       const id = generateBlockId();
       return {
@@ -100,6 +107,8 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         updatedAt: now,
         deletedAt: null,
         order,
+        pinned: false,
+        expiresAt: null,
       };
     },
     toMarkdown: block => {
@@ -114,10 +123,16 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       return `<section><ul>${block.props
         .map(
           item =>
-            `<li${item.isAvail ? ' style="text-decoration:line-through;opacity:0.6;"' : ''}>${escapeHtml(item.todo)}</li>`
+            `<li${
+              item.isAvail
+                ? ' style="text-decoration:line-through;opacity:0.6;"'
+                : ''
+            }>${escapeHtml(item.todo)}</li>`
         )
         .join('')}</ul></section>`;
     },
+    extractSearchText: block =>
+      block.type === 'todo' ? block.props.map(i => i.todo).join(' ') : '',
   },
   note: {
     type: 'note',
@@ -126,6 +141,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     color: 'm2',
     bgClass: 'bg-memo-m2',
     borderClass: 'border-memo-m2',
+    textClass: 'text-memo-m2',
     createDefault: (order: number, now: number = Date.now()) => {
       const id = generateBlockId();
       return {
@@ -140,6 +156,8 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         updatedAt: now,
         deletedAt: null,
         order,
+        pinned: false,
+        expiresAt: null,
       };
     },
     toMarkdown: block => {
@@ -154,6 +172,8 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         .map(item => `<li>${escapeHtml(item.value)}</li>`)
         .join('\n')}</ol></section>`;
     },
+    extractSearchText: block =>
+      block.type === 'note' ? block.props.map(i => i.value).join(' ') : '',
   },
   draft: {
     type: 'draft',
@@ -162,6 +182,7 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
     color: 'e',
     bgClass: 'bg-memo-e',
     borderClass: 'border-memo-e',
+    textClass: 'text-memo-e',
     createDefault: (order: number, now: number = Date.now()) => {
       const id = generateBlockId();
       return {
@@ -173,6 +194,8 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
         updatedAt: now,
         deletedAt: null,
         order,
+        pinned: false,
+        expiresAt: null,
       };
     },
     toMarkdown: block => {
@@ -184,9 +207,95 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockDefinition> = {
       return `
     <section class="draft-section" style="grid-column: 1 / -1; width: 100%; height: auto; min-height: 300px;">
       <h3 style="color: #4dabf7;">📝 Draft</h3>
-      <div style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.8;">${escapeHtml(block.props)}</div>
+      <div style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.8;">${escapeHtml(
+        block.props
+      )}</div>
     </section>`;
     },
+    extractSearchText: block => (block.type === 'draft' ? block.props : ''),
+  },
+  timer: {
+    type: 'timer',
+    label: 'Focus',
+    description: 'Pomodoro & countdown',
+    color: 'm2',
+    bgClass: 'bg-memo-m2',
+    borderClass: 'border-memo-m2',
+    textClass: 'text-memo-m2',
+    createDefault: (order: number, now: number = Date.now()) => {
+      const id = generateBlockId();
+      return {
+        id,
+        idx: id,
+        type: 'timer',
+        props: {
+          label: 'Focus Sprint',
+          durationSec: 25 * 60,
+          remainingSec: 25 * 60,
+          status: 'idle',
+          lastStartedAt: null,
+        },
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+        order,
+        pinned: false,
+        expiresAt: null,
+      };
+    },
+    toMarkdown: block => {
+      if (block.type !== 'timer') return '';
+      const mins = Math.round(block.props.durationSec / 60);
+      return `### ⏱ ${block.props.label} (${mins}m - ${block.props.status})\n\n`;
+    },
+    toHtml: block => {
+      if (block.type !== 'timer') return '';
+      const mins = Math.round(block.props.durationSec / 60);
+      return `<section><h3>⏱ ${escapeHtml(block.props.label)}</h3><p>${mins}m (${escapeHtml(block.props.status)})</p></section>`;
+    },
+    extractSearchText: block =>
+      block.type === 'timer' ? block.props.label : '',
+  },
+  counter: {
+    type: 'counter',
+    label: 'Counter',
+    description: 'Quick tally & habit',
+    color: 'm',
+    bgClass: 'bg-memo-m',
+    borderClass: 'border-memo-m',
+    textClass: 'text-memo-m',
+    createDefault: (order: number, now: number = Date.now()) => {
+      const id = generateBlockId();
+      return {
+        id,
+        idx: id,
+        type: 'counter',
+        props: {
+          label: 'Daily Check-in',
+          count: 0,
+          step: 1,
+          target: 5,
+        },
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+        order,
+        pinned: false,
+        expiresAt: null,
+      };
+    },
+    toMarkdown: block => {
+      if (block.type !== 'counter') return '';
+      const target = block.props.target ? ` / ${block.props.target}` : '';
+      return `### 🔢 ${block.props.label}: ${block.props.count}${target}\n\n`;
+    },
+    toHtml: block => {
+      if (block.type !== 'counter') return '';
+      const target = block.props.target ? ` / ${block.props.target}` : '';
+      return `<section><h3>🔢 ${escapeHtml(block.props.label)}</h3><p>${block.props.count}${target}</p></section>`;
+    },
+    extractSearchText: block =>
+      block.type === 'counter' ? block.props.label : '',
   },
 };
 
@@ -195,8 +304,70 @@ export const BLOCK_TYPE_LIST: BlockDefinition[] = [
   BLOCK_REGISTRY.todo,
   BLOCK_REGISTRY.note,
   BLOCK_REGISTRY.draft,
+  BLOCK_REGISTRY.timer,
+  BLOCK_REGISTRY.counter,
 ];
 
 export function getBlockDefinition(type: BlockType): BlockDefinition {
   return BLOCK_REGISTRY[type];
+}
+
+const HASHTAG_REGEX = /#([0-9A-Za-z가-힣_-]+)/g;
+
+export function extractTagsFromBlock(block: BlockEntity): string[] {
+  const text = getBlockDefinition(block.type).extractSearchText(block);
+  const tags = new Set<string>();
+  let match: RegExpExecArray | null;
+  const regex = new RegExp(HASHTAG_REGEX.source, 'g');
+  while ((match = regex.exec(text)) !== null) {
+    tags.add(match[1].toLowerCase());
+  }
+  return Array.from(tags);
+}
+
+export function extractTagsFromBlocks(blocks: BlockEntity[]): string[] {
+  const all = new Set<string>();
+  blocks.forEach(block => {
+    extractTagsFromBlock(block).forEach(tag => all.add(tag));
+  });
+  return Array.from(all).sort();
+}
+
+export function matchesBlockFilter(
+  block: BlockEntity,
+  filter: {
+    types: BlockType[];
+    searchQuery: string;
+    tag: string | null;
+  }
+): boolean {
+  if (filter.types.length > 0 && !filter.types.includes(block.type)) {
+    return false;
+  }
+
+  if (filter.tag) {
+    const tags = extractTagsFromBlock(block);
+    if (!tags.includes(filter.tag.toLowerCase())) {
+      return false;
+    }
+  }
+
+  const query = filter.searchQuery.trim().toLowerCase();
+  if (query.length > 0) {
+    const text = getBlockDefinition(block.type)
+      .extractSearchText(block)
+      .toLowerCase();
+    const label = getBlockDefinition(block.type).label.toLowerCase();
+    if (!text.includes(query) && !label.includes(query)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function getBlockPreviewText(block: BlockEntity): string {
+  const raw = getBlockDefinition(block.type).extractSearchText(block).trim();
+  if (!raw) return `Empty ${getBlockDefinition(block.type).label}`;
+  return raw.length > 60 ? `${raw.slice(0, 60)}...` : raw;
 }

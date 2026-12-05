@@ -6,12 +6,13 @@ export interface BoardLayoutProps {
 
 const BoardLayout: React.FC<BoardLayoutProps> = ({ children }) => {
   return (
-    <main
-      role="main"
-      className="columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6 w-full pb-20"
+    <div
+      role="region"
+      aria-label="memo-board"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 grid-flow-dense gap-6 items-start w-full pb-20"
     >
       {children}
-    </main>
+    </div>
   );
 };
 

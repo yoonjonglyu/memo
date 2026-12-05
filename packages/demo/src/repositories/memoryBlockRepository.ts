@@ -85,6 +85,34 @@ export class MemoryBlockRepository implements BlockRepository {
     );
   }
 
+  async restoreBlock(
+    id: string,
+    restoredAt: number = Date.now(),
+    options?: { clearExpired?: boolean }
+  ): Promise<void> {
+    await this.init();
+    this.blocks = this.blocks.map(block =>
+      block.id === id
+        ? {
+            ...block,
+            deletedAt: null,
+            ...(options?.clearExpired ? { expiresAt: null } : {}),
+            updatedAt: Math.max(block.updatedAt, restoredAt),
+          }
+        : block
+    );
+  }
+
+  async hardDeleteBlock(id: string): Promise<void> {
+    await this.init();
+    this.blocks = this.blocks.filter(block => block.id !== id);
+  }
+
+  async clearTombstones(): Promise<void> {
+    await this.init();
+    this.blocks = this.blocks.filter(block => block.deletedAt === null);
+  }
+
   async getConfig(): Promise<MemoConfigStateProps> {
     await this.init();
     return { ...this.config };

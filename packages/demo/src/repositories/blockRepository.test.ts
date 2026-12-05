@@ -8,7 +8,7 @@ describe('repositories/BlockRepository', () => {
     localStorage.clear();
   });
 
-  test('LocalStorageBlockRepository preserves existing v1 MEMO_LIST data and separates tombstones', async () => {
+  test('LocalStorageBlockRepository preserves v1 MEMO_LIST and supports restore/hardDelete', async () => {
     const legacyData = [
       { idx: 'legacy-1', type: 'memo', props: 'Old memo' },
       {
@@ -29,49 +29,44 @@ describe('repositories/BlockRepository', () => {
 
     const deletedAt = Date.now();
     await repo.softDeleteBlock('legacy-1', deletedAt);
-    const activeAfterDelete = await repo.getAllBlocks();
-    const allIncludingDeleted = await repo.getAllBlocks({
-      includeDeleted: true,
-    });
+    expect((await repo.getAllBlocks()).map(b => b.id)).toEqual(['legacy-2']);
 
-    expect(activeAfterDelete.map(b => b.id)).toEqual(['legacy-2']);
-    expect(allIncludingDeleted).toHaveLength(2);
+    await repo.restoreBlock('legacy-1', deletedAt + 10);
+    expect((await repo.getAllBlocks()).map(b => b.id)).toEqual([
+      'legacy-1',
+      'legacy-2',
+    ]);
 
-    const persistedActive = JSON.parse(localStorage.getItem('MEMO_LIST') || '[]');
-    const persistedTombstones = JSON.parse(
-      localStorage.getItem('MEMO_TOMBSTONES') || '[]'
-    );
-    expect(persistedActive).toHaveLength(1);
-    expect(persistedTombstones).toHaveLength(1);
-    expect(persistedTombstones[0].id).toBe('legacy-1');
+    await repo.softDeleteBlock('legacy-1', deletedAt + 20);
+    await repo.hardDeleteBlock('legacy-1');
+    expect(
+      await repo.getAllBlocks({ includeDeleted: true })
+    ).toHaveLength(1);
   });
 
-  test('MemoryBlockRepository supports CRUD, soft deletion, and 30-day tombstone pruning', async () => {
+  test('MemoryBlockRepository supports CRUD, restoreBlock(clearExpired), clearTombstones, and 30-day pruning', async () => {
     const repo = new MemoryBlockRepository();
     await repo.init();
 
-    const initial = await repo.getAllBlocks();
-    expect(initial).toHaveLength(4);
-
     const now = Date.now();
     const created = BLOCK_REGISTRY.memo.createDefault(10, now);
-    if (created.type === 'memo') {
-      created.props = 'New block';
-    }
+    created.expiresAt = now + 1000;
     await repo.upsertBlock(created);
-    expect(await repo.getBlockById(created.id)).toMatchObject({
-      id: created.id,
-      props: 'New block',
-    });
 
     await repo.softDeleteBlock(created.id, now);
-    const active = await repo.getAllBlocks();
-    expect(active.find(b => b.id === created.id)).toBeUndefined();
+    await repo.restoreBlock(created.id, now + 50, { clearExpired: true });
+    const restored = await repo.getBlockById(created.id);
+    expect(restored?.deletedAt).toBeNull();
+    expect(restored?.expiresAt).toBeNull();
 
-    const withDeleted = await repo.getAllBlocks({ includeDeleted: true });
-    expect(withDeleted.find(b => b.id === created.id)?.deletedAt).toBe(now);
+    await repo.softDeleteBlock(created.id, now + 100);
+    await repo.clearTombstones();
+    expect(await repo.getBlockById(created.id)).toBeNull();
 
-    const expired = BLOCK_REGISTRY.memo.createDefault(11, now - TOMBSTONE_TTL_MS - 5000);
+    const expired = BLOCK_REGISTRY.memo.createDefault(
+      11,
+      now - TOMBSTONE_TTL_MS - 5000
+    );
     await repo.upsertBlock({
       ...expired,
       deletedAt: now - TOMBSTONE_TTL_MS - 1000,

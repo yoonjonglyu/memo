@@ -18,8 +18,22 @@ const localStorageEffect: <T>(key: string) => AtomEffect<T> =
   };
 
 export type LogCategory = 'activity' | 'status';
-export type LogActionType = 'add' | 'delete' | 'check' | 'sync' | 'update';
-export type LogSourceType = 'memo' | 'todo' | 'note' | 'draft' | 'system';
+export type LogActionType =
+  | 'add'
+  | 'delete'
+  | 'check'
+  | 'sync'
+  | 'update'
+  | 'clear'
+  | 'restore';
+export type LogSourceType =
+  | 'memo'
+  | 'todo'
+  | 'note'
+  | 'draft'
+  | 'timer'
+  | 'counter'
+  | 'system';
 
 export interface FlowLog {
   id: string;
@@ -61,16 +75,14 @@ export const VisibleLogsSelector = selector<FlowLog[]>({
   get: ({ get }) => {
     const logs = get(FlowLogState);
     const filter = get(FlowLogFilterState);
-    
+
     // 1. 유효 기간 필터링 (최근 7일)
     const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
     const now = Date.now();
     const validLogs = logs.filter(
-      (log) => log.category === 'status' || now - log.timestamp < SEVEN_DAYS_MS
+      log => log.category === 'status' || now - log.timestamp < SEVEN_DAYS_MS
     );
-    
-    // 안드로이드 저사양 기기 대응: 렌더링 시마다 sort를 수행하므로 logs의 길이가 크면 성능 저하 가능
-    // 이미 추가할 때(useLog.ts) 최신순으로 unshift 하도록 설계했으므로 추가 sort를 방어적으로 처리
+
     const sortedLogs = [...validLogs].sort((a, b) => b.timestamp - a.timestamp);
 
     // 2. 카테고리 필터링

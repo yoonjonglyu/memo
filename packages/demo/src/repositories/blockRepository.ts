@@ -7,6 +7,7 @@ export const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const DEFAULT_MEMO_CONFIG: MemoConfigStateProps = {
   sort: 'oldest',
+  theme: 'light',
 };
 
 export interface BlockRepository {
@@ -17,6 +18,13 @@ export interface BlockRepository {
   upsertBlock(block: BlockEntity): Promise<void>;
   replaceAllBlocks(blocks: BlockEntity[]): Promise<void>;
   softDeleteBlock(id: string, deletedAt?: number): Promise<void>;
+  restoreBlock(
+    id: string,
+    restoredAt?: number,
+    options?: { clearExpired?: boolean }
+  ): Promise<void>;
+  hardDeleteBlock(id: string): Promise<void>;
+  clearTombstones(): Promise<void>;
   getConfig(): Promise<MemoConfigStateProps>;
   setConfig(config: MemoConfigStateProps): Promise<void>;
   getMeta<T = unknown>(key: string): Promise<T | null>;

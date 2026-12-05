@@ -1,17 +1,27 @@
-import { BLOCK_REGISTRY, BLOCK_TYPE_LIST, escapeHtml } from './blockRegistry';
+import {
+  BLOCK_REGISTRY,
+  BLOCK_TYPE_LIST,
+  escapeHtml,
+  extractTagsFromBlocks,
+  matchesBlockFilter,
+} from './blockRegistry';
 
 describe('domain/blockRegistry', () => {
-  test('registers all 4 core block types with unique colors', () => {
+  test('registers all 6 block types including timer and counter', () => {
     expect(BLOCK_TYPE_LIST.map(def => def.type)).toEqual([
       'memo',
       'todo',
       'note',
       'draft',
+      'timer',
+      'counter',
     ]);
     expect(BLOCK_REGISTRY.memo.color).toBe('m');
     expect(BLOCK_REGISTRY.todo.color).toBe('o');
     expect(BLOCK_REGISTRY.note.color).toBe('m2');
     expect(BLOCK_REGISTRY.draft.color).toBe('e');
+    expect(BLOCK_REGISTRY.timer.color).toBe('m2');
+    expect(BLOCK_REGISTRY.counter.color).toBe('m');
   });
 
   test('creates default block entities with metadata', () => {
@@ -23,6 +33,8 @@ describe('domain/blockRegistry', () => {
       createdAt: 12345,
       updatedAt: 12345,
       deletedAt: null,
+      pinned: false,
+      expiresAt: null,
     });
     expect(todo.id).toBe(todo.idx);
   });
@@ -51,5 +63,33 @@ describe('domain/blockRegistry', () => {
     const html = BLOCK_REGISTRY.memo.toHtml(memo);
     expect(html).not.toContain('<script>');
     expect(html).toContain(escapeHtml('<script>alert(1)</script>'));
+  });
+
+  test('extracts #tags and filters blocks by type, query, and tag', () => {
+    const memo = {
+      ...BLOCK_REGISTRY.memo.createDefault(0, 100),
+      type: 'memo' as const,
+      props: 'Ship #release and #Frontend fixes',
+    };
+    const counter = BLOCK_REGISTRY.counter.createDefault(1, 101);
+
+    expect(extractTagsFromBlocks([memo, counter])).toEqual([
+      'frontend',
+      'release',
+    ]);
+    expect(
+      matchesBlockFilter(memo, {
+        types: ['memo'],
+        searchQuery: 'ship',
+        tag: 'frontend',
+      })
+    ).toBe(true);
+    expect(
+      matchesBlockFilter(counter, {
+        types: ['memo'],
+        searchQuery: '',
+        tag: null,
+      })
+    ).toBe(false);
   });
 });

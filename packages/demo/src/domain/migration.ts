@@ -1,19 +1,31 @@
 import type { MemoConfigStateProps } from '../store/config/memoConfigState';
+import type { FlowLog } from '../store/log/flowLogState';
 import {
   type BlockEntity,
+  type BlockSize,
   type BlockType,
+  type CounterProps,
   type MemoFlowBackupV2,
   type NoteItem,
+  type TimerProps,
   type TodoItem,
   generateBlockId,
 } from './block';
 
-const VALID_BLOCK_TYPES: BlockType[] = ['memo', 'todo', 'note', 'draft'];
+const VALID_BLOCK_TYPES: BlockType[] = [
+  'memo',
+  'todo',
+  'note',
+  'draft',
+  'timer',
+  'counter',
+];
 
 export interface ParsedBackupResult {
   schemaVersion: 1 | 2;
   blocks: BlockEntity[];
   config?: MemoConfigStateProps;
+  logs?: FlowLog[];
 }
 
 export function isValidBlockType(type: unknown): type is BlockType {
@@ -30,7 +42,10 @@ function normalizeTodoProps(rawProps: unknown): TodoItem[] {
       const candidate = item as Record<string, unknown>;
       return {
         isAvail: Boolean(candidate.isAvail),
-        todo: typeof candidate.todo === 'string' ? candidate.todo : String(candidate.todo ?? ''),
+        todo:
+          typeof candidate.todo === 'string'
+            ? candidate.todo
+            : String(candidate.todo ?? ''),
       };
     });
 }
@@ -42,9 +57,20 @@ function normalizeNoteProps(rawProps: unknown): NoteItem[] {
         .map((item, idx) => {
           const candidate = item as Record<string, unknown>;
           return {
-            idx: typeof candidate.idx === 'number' && Number.isFinite(candidate.idx) ? candidate.idx : idx + 1,
-            type: typeof candidate.type === 'string' && candidate.type ? candidate.type : idx === 0 ? 'h1' : 'p',
-            value: typeof candidate.value === 'string' ? candidate.value : String(candidate.value ?? ''),
+            idx:
+              typeof candidate.idx === 'number' && Number.isFinite(candidate.idx)
+                ? candidate.idx
+                : idx + 1,
+            type:
+              typeof candidate.type === 'string' && candidate.type
+                ? candidate.type
+                : idx === 0
+                ? 'h1'
+                : 'p',
+            value:
+              typeof candidate.value === 'string'
+                ? candidate.value
+                : String(candidate.value ?? ''),
           };
         })
     : [];
@@ -57,6 +83,78 @@ function normalizeNoteProps(rawProps: unknown): NoteItem[] {
   }
 
   return items;
+}
+
+function normalizeTimerProps(rawProps: unknown): TimerProps {
+  const candidate =
+    rawProps !== null && typeof rawProps === 'object'
+      ? (rawProps as Record<string, unknown>)
+      : {};
+  const durationSec =
+    typeof candidate.durationSec === 'number' &&
+    Number.isFinite(candidate.durationSec) &&
+    candidate.durationSec > 0
+      ? candidate.durationSec
+      : 25 * 60;
+  const remainingSec =
+    typeof candidate.remainingSec === 'number' &&
+    Number.isFinite(candidate.remainingSec) &&
+    candidate.remainingSec >= 0
+      ? Math.min(candidate.remainingSec, durationSec)
+      : durationSec;
+  const status =
+    candidate.status === 'idle' ||
+    candidate.status === 'running' ||
+    candidate.status === 'paused' ||
+    candidate.status === 'done'
+      ? candidate.status
+      : 'idle';
+
+  return {
+    label: typeof candidate.label === 'string' ? candidate.label : 'Focus Sprint',
+    durationSec,
+    remainingSec,
+    status,
+    lastStartedAt:
+      typeof candidate.lastStartedAt === 'number' &&
+      Number.isFinite(candidate.lastStartedAt)
+        ? candidate.lastStartedAt
+        : null,
+    soundEnabled:
+      typeof candidate.soundEnabled === 'boolean'
+        ? candidate.soundEnabled
+        : true,
+  };
+}
+
+function normalizeCounterProps(rawProps: unknown): CounterProps {
+  const candidate =
+    rawProps !== null && typeof rawProps === 'object'
+      ? (rawProps as Record<string, unknown>)
+      : {};
+  const count =
+    typeof candidate.count === 'number' && Number.isFinite(candidate.count)
+      ? candidate.count
+      : 0;
+  const step =
+    typeof candidate.step === 'number' &&
+    Number.isFinite(candidate.step) &&
+    candidate.step > 0
+      ? candidate.step
+      : 1;
+  const target =
+    typeof candidate.target === 'number' &&
+    Number.isFinite(candidate.target) &&
+    candidate.target > 0
+      ? candidate.target
+      : undefined;
+
+  return {
+    label: typeof candidate.label === 'string' ? candidate.label : 'Daily Check-in',
+    count,
+    step,
+    ...(target !== undefined ? { target } : {}),
+  };
 }
 
 function normalizeTimestamp(value: unknown, fallback: number): number {
@@ -86,7 +184,10 @@ export function normalizeBlock(
       ? candidate.idx
       : generateBlockId();
 
-  const createdAt = normalizeTimestamp(candidate.createdAt, fallbackTimestamp + fallbackOrder);
+  const createdAt = normalizeTimestamp(
+    candidate.createdAt,
+    fallbackTimestamp + fallbackOrder
+  );
   const updatedAt = normalizeTimestamp(candidate.updatedAt, createdAt);
   const deletedAt =
     typeof candidate.deletedAt === 'number' && Number.isFinite(candidate.deletedAt)
@@ -96,6 +197,17 @@ export function normalizeBlock(
     typeof candidate.order === 'number' && Number.isFinite(candidate.order)
       ? candidate.order
       : fallbackOrder;
+  const pinned = Boolean(candidate.pinned);
+  const expiresAt =
+    typeof candidate.expiresAt === 'number' &&
+    Number.isFinite(candidate.expiresAt) &&
+    candidate.expiresAt > 0
+      ? candidate.expiresAt
+      : null;
+  const size: BlockSize =
+    candidate.size === 'wide' || candidate.size === 'compact'
+      ? candidate.size
+      : 'normal';
 
   const baseMeta = {
     id: rawId,
@@ -104,6 +216,9 @@ export function normalizeBlock(
     updatedAt,
     deletedAt,
     order,
+    pinned,
+    expiresAt,
+    size,
   };
 
   switch (candidate.type) {
@@ -111,13 +226,19 @@ export function normalizeBlock(
       return {
         ...baseMeta,
         type: 'memo',
-        props: typeof candidate.props === 'string' ? candidate.props : String(candidate.props ?? ''),
+        props:
+          typeof candidate.props === 'string'
+            ? candidate.props
+            : String(candidate.props ?? ''),
       };
     case 'draft':
       return {
         ...baseMeta,
         type: 'draft',
-        props: typeof candidate.props === 'string' ? candidate.props : String(candidate.props ?? ''),
+        props:
+          typeof candidate.props === 'string'
+            ? candidate.props
+            : String(candidate.props ?? ''),
       };
     case 'todo':
       return {
@@ -131,16 +252,76 @@ export function normalizeBlock(
         type: 'note',
         props: normalizeNoteProps(candidate.props),
       };
+    case 'timer':
+      return {
+        ...baseMeta,
+        type: 'timer',
+        props: normalizeTimerProps(candidate.props),
+      };
+    case 'counter':
+      return {
+        ...baseMeta,
+        type: 'counter',
+        props: normalizeCounterProps(candidate.props),
+      };
   }
 }
 
 function normalizeConfig(raw: unknown): MemoConfigStateProps | undefined {
   if (raw === null || typeof raw !== 'object') return undefined;
   const candidate = raw as Record<string, unknown>;
-  if (candidate.sort === 'latest' || candidate.sort === 'oldest') {
-    return { sort: candidate.sort };
-  }
-  return undefined;
+  const sort =
+    candidate.sort === 'latest' || candidate.sort === 'oldest'
+      ? candidate.sort
+      : undefined;
+  const theme =
+    candidate.theme === 'light' ||
+    candidate.theme === 'dark' ||
+    candidate.theme === 'tetris'
+      ? candidate.theme
+      : undefined;
+
+  if (!sort && !theme) return undefined;
+  return {
+    sort: sort ?? 'oldest',
+    ...(theme ? { theme } : {}),
+  };
+}
+
+function normalizeLogs(raw: unknown): FlowLog[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const logs: FlowLog[] = [];
+  raw.forEach(item => {
+    if (item === null || typeof item !== 'object') return;
+    const c = item as Record<string, unknown>;
+    if (
+      typeof c.id !== 'string' ||
+      typeof c.timestamp !== 'number' ||
+      (c.category !== 'activity' && c.category !== 'status') ||
+      typeof c.content !== 'string'
+    ) {
+      return;
+    }
+    logs.push({
+      id: c.id,
+      timestamp: c.timestamp,
+      category: c.category,
+      content: c.content,
+      ...(typeof c.actionType === 'string'
+        ? { actionType: c.actionType as FlowLog['actionType'] }
+        : {}),
+      ...(typeof c.sourceType === 'string'
+        ? { sourceType: c.sourceType as FlowLog['sourceType'] }
+        : {}),
+      ...(c.color === 'm' ||
+      c.color === 'o' ||
+      c.color === 'm2' ||
+      c.color === 'e'
+        ? { color: c.color }
+        : {}),
+    });
+  });
+  return logs;
 }
 
 /**
@@ -173,10 +354,12 @@ export function parseBackupPayload(
         const normalized = normalizeBlock(item, index, defaultTs);
         if (normalized) blocks.push(normalized);
       });
+      const logs = normalizeLogs(candidate.logs);
       return {
         schemaVersion: 2,
         blocks,
         config: normalizeConfig(candidate.config),
+        ...(logs !== undefined ? { logs } : {}),
       };
     }
   }
@@ -187,7 +370,8 @@ export function parseBackupPayload(
 export function createBackupPayload(
   blocks: BlockEntity[],
   config?: MemoConfigStateProps,
-  deviceId?: string
+  deviceId?: string,
+  logs?: FlowLog[]
 ): MemoFlowBackupV2 {
   return {
     schemaVersion: 2,
@@ -195,6 +379,7 @@ export function createBackupPayload(
     ...(deviceId ? { deviceId } : {}),
     blocks,
     ...(config ? { config } : {}),
+    ...(logs ? { logs } : {}),
   };
 }
 

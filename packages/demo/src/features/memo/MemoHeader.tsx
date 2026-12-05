@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faGear,
@@ -7,6 +7,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { useRecoilValue } from 'recoil';
 
+import { calculateDailyCombo } from '../../domain/combo';
+import { FlowLogState } from '../../store/log/flowLogState';
 import SyncState, { type SyncStatus } from '../../store/sync/syncState';
 
 export interface MemoHeaderProps {
@@ -33,12 +35,18 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({
   handleLog,
 }) => {
   const syncState = useRecoilValue(SyncState);
+  const flowLogs = useRecoilValue(FlowLogState);
   const badge = SYNC_BADGE_MAP[syncState.status];
+
+  const comboStats = useMemo(
+    () => calculateDailyCombo(flowLogs),
+    [flowLogs]
+  );
 
   return (
     <div className="flex justify-between items-center w-full px-6 py-4">
-      {/* 테트리스 블록 느낌의 타이틀 + 로컬 퍼스트 상태 인디케이터 */}
-      <div className="flex items-center gap-3">
+      {/* 테트리스 블록 느낌의 타이틀 + 로컬 퍼스트/콤보 인디케이터 */}
+      <div className="flex items-center gap-2.5 flex-wrap">
         <h1 className="text-2xl font-black tracking-tighter text-gray-800">
           MEMO<span className="text-memo-m">.</span>
         </h1>
@@ -49,6 +57,18 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({
           <span className={`w-2 h-2 rounded-none ${badge.dotClass}`} />
           {badge.label}
         </span>
+
+        {comboStats.bestComboToday > 0 && (
+          <button
+            type="button"
+            onClick={handleLog}
+            title={`Today's Score: ${comboStats.scoreToday} (${comboStats.rank})`}
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black tracking-wider bg-orange-50 text-memo-m2 border border-memo-m2 rounded-tetris hover:opacity-85"
+          >
+            ⚡ x{comboStats.activeCombo || comboStats.bestComboToday}{' '}
+            {comboStats.activeCombo > 0 ? 'COMBO' : 'BEST'}
+          </button>
+        )}
       </div>
 
       <div className="flex gap-2">

@@ -168,6 +168,40 @@ export class LocalStorageBlockRepository implements BlockRepository {
     this.persistBlocksInternal(updated);
   }
 
+  async restoreBlock(
+    id: string,
+    restoredAt: number = Date.now(),
+    options?: { clearExpired?: boolean }
+  ): Promise<void> {
+    await this.init();
+    const all = this.loadAllBlocksInternal();
+    const updated = all.map(block =>
+      block.id === id
+        ? {
+            ...block,
+            deletedAt: null,
+            ...(options?.clearExpired ? { expiresAt: null } : {}),
+            updatedAt: Math.max(block.updatedAt, restoredAt),
+          }
+        : block
+    );
+    this.persistBlocksInternal(updated);
+  }
+
+  async hardDeleteBlock(id: string): Promise<void> {
+    await this.init();
+    const all = this.loadAllBlocksInternal().filter(block => block.id !== id);
+    this.persistBlocksInternal(all);
+  }
+
+  async clearTombstones(): Promise<void> {
+    await this.init();
+    const active = this.loadAllBlocksInternal().filter(
+      block => block.deletedAt === null
+    );
+    this.persistBlocksInternal(active);
+  }
+
   async getConfig(): Promise<MemoConfigStateProps> {
     await this.init();
     const saved = this.readJson<MemoConfigStateProps>(KEY_MEMO_CONFIG);

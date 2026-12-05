@@ -57,26 +57,30 @@
 
 - **`components/`** (Atomic Design)
   - `atoms/`, `molecules/`, `organisms/`, `layouts/`로 구성되며 대다수 컴포넌트에 `.stories.tsx`가 함께 위치합니다.
+  - `organisms/Timer.tsx` (포모도로/카운트다운), `organisms/Counter.tsx` (체크인/카운터), `molecules/UndoToast.tsx` (삭제/클리어 즉시 복구), `layouts/BoardLayout.tsx` (반응형 CSS Grid `grid-flow-dense` 기반 Well 레이아웃)
 
 - **`features/`** (도메인 UI 모듈)
   - `memo/`:
-    - `MemoFeature` (`index.tsx`): 보드 레이아웃 렌더링 및 비어 있을 때 `EmptyMemo` 표시, `!isLog`일 때 `MemoModal`(FAB/생성 모달) 렌더링
-    - `MemoHeader`: 편집 모드, 로그 패널, 설정 모달 토글 버튼 + 동기화 상태 인디케이터 제공
-    - `MemoItem`: `memo` / `todo` / `note` / `draft` 4종 카드 렌더링 및 편집 모드 시 삭제 버튼 표시
+    - `MemoFeature` (`index.tsx`): `HOLD SLOT`(핀 고정 블록) + `BoardLayout`(일반 블록) 분리 렌더링, `wide`(`sm:col-span-2`) 배치, `MemoFilterState` 검색/타입/태그 필터 적용, `UndoToast` 연동, 30초 주기 만료 블록 자동 정리(`sweepExpiredBlocks`)
+    - `MemoHeader`: 편집 모드, 로그 패널, 설정 모달 토글 버튼 + 동기화 상태·데일리 콤보 인디케이터 제공
+    - `MemoItem`: `memo` / `todo` / `note` / `draft` / `timer` / `counter` 6종 카드 렌더링, 블록 회전(`rotate-block`: `normal`→`wide`→`compact` 1줄 접힘), HOLD 핀 토글, TTL 만료 설정(`∞`/`Today`/`24h`/`7d`), Todo 100% 완료 시 `CLEAR` 버튼, 편집 모드 시 순서 이동(`move-prev`/`move-next`) 및 삭제 버튼 표시
     - `MemoModal`: 새 카드 생성 모달 (`BLOCK_TYPE_LIST` 기반)
   - `setting/`:
     - `SettingFeature` (`index.tsx`): Step 기반 모달 라우팅
-      - Step 0 (`SettingModal`): Google Drive 연결 및 Smart Sync(미리보기 Diff 포함)·Force Upload/Download, Import/Export/Get Started 이동, 앱 정보(버전·Storage Engine·Last Sync·문의·개인정보처리방침)
-      - Step 1 (`SettingImport`): JSON 파일 가져오기
-      - Step 2 (`SettingExport`): HTML / JSON / Markdown 내보내기
+      - Step 0 (`SettingModal`): Google Drive 연결 및 Smart Sync(미리보기 Diff 포함)·Force Upload/Download, Import/Export/Trash/Snapshots/Get Started 이동, 3종 테마 선택(`light`/`dark`/`tetris`), 앱 정보(버전·Storage Engine·Last Sync·문의·개인정보처리방침)
+      - Step 1 (`SettingImport`): JSON 파일 가져오기 (`FlowLog` 병합 및 자동 스냅샷 포함)
+      - Step 2 (`SettingExport`): HTML / JSON / Markdown 내보내기 (`FlowLog` 포함)
       - Step 3 (`SettingDownload`): Web / Android 링크 안내
+      - Step 4 (`SettingTrash`): 최근 30일 소프트 삭제된 블록 조회·복원(`Restore`)·영구 삭제(`Purge`)·비우기
+      - Step 5 (`SettingSnapshots`): Sync/Download/Import 직전 자동 저장된 로컬 롤백 스냅샷(최대 5개) 및 수동 스냅샷 조회·롤백·삭제
   - `log/`:
-    - `LogPanel`: 활동/상태 로그 사이드바. `Today`, `Yesterday`, `This Week`, `Older` 날짜 그룹화, `all` / `activity` / `status` 필터, 하단 Status 로그 직접 입력 지원
+    - `LogPanel`: 활동/상태 로그 사이드바. `Today`, `Yesterday`, `This Week`, `Older` 날짜 그룹화, 데일리 클리어 콤보 보드(`Combo`/`Cleared`/`Score`/`Rank`), `all` / `activity` / `status` 필터, 하단 Status 로그 직접 입력 지원
 
 - **`domain/`** (도메인 모델 · 마이그레이션 · 레지스트리)
-  - `domain/block.ts`: v2 블록 엔티티 스키마(`id`, `idx`, `type`, `props`, `createdAt`, `updatedAt`, `deletedAt`, `order`), `MemoFlowBackupV2`, `generateBlockId()`, `createOnboardingBlocks()`
+  - `domain/block.ts`: v2 블록 엔티티 스키마(`id`, `idx`, `type`, `props`, `createdAt`, `updatedAt`, `deletedAt`, `order`, `pinned`, `expiresAt`, `size`), `MemoFlowBackupV2`(`logs` 포함), `generateBlockId()`, `createOnboardingBlocks()`
   - `domain/migration.ts`: v1(`{ idx, type, props }[]`) 및 v2(`schemaVersion: 2`) 백업 무손실 파싱(`parseBackupPayload`, `normalizeBlock`) 및 `toActiveBlocks()`
-  - `domain/blockRegistry.ts`: 4종 블록(`memo`, `todo`, `note`, `draft`)의 컬러·기본 생성기·Markdown/HTML 변환기(`BLOCK_REGISTRY`, `BLOCK_TYPE_LIST`)를 단일 진실 공급원으로 관리
+  - `domain/blockRegistry.ts`: 6종 블록(`memo`, `todo`, `note`, `draft`, `timer`, `counter`)의 컬러·기본 생성기·Markdown/HTML 변환기·검색 텍스트 추출·`#태그` 파싱/필터링(`BLOCK_REGISTRY`, `BLOCK_TYPE_LIST`, `extractTagsFromBlocks`, `matchesBlockFilter`)를 단일 진실 공급원으로 관리
+  - `domain/combo.ts`: `FlowLog[]` 기반 데일리 클리어 콤보·점수·랭크 계산(`calculateDailyCombo`)
 
 - **`repositories/`** (로컬 퍼스트 Port & Adapter 저장소)
   - `repositories/blockRepository.ts`: `BlockRepository` 인터페이스 및 30일 툼스톤 정리(`TOMBSTONE_TTL_MS`)
@@ -87,12 +91,14 @@
 
 - **`store/`** (Recoil 상태)
   - `memo/memoListState.ts`: `MemoState` atom (`BlockEntity[]`) + `MemoListState` selector (`deletedAt === null` 활성 블록 필터링 및 `MemoConfigState.sort`에 따른 `'oldest'`/`'latest'` 정렬)
-  - `config/memoConfigState.ts`: `MemoConfigState` (`{ sort: 'latest' | 'oldest' }`)
+  - `memo/memoFilterState.ts`: `MemoFilterState` (`types`, `searchQuery`, `tag`)
+  - `toast/undoToastState.ts`: `UndoToastState` (삭제/클리어 즉시 복구 토스트 상태)
+  - `config/memoConfigState.ts`: `MemoConfigState` (`{ sort: 'latest' | 'oldest', theme?: 'light' | 'dark' | 'tetris' }`)
   - `log/flowLogState.ts`: `FlowLogState` (`localStorageEffect('FLOW_LOGS')`), `FlowLogFilterState`, `VisibleLogsSelector` (`activity` 로그는 최근 7일만 유지, `status` 로그는 무기한 유지)
   - `sync/syncState.ts`: `SyncState` (`status: 'idle' | 'offline' | 'dirty' | 'syncing' | 'synced' | 'error'`, `connected`, `lastSyncedAt`, `lastError`, `storageEngine`)
 
 - **`hooks/`** (ViewModel / 도메인 로직)
-  - `useMemo.ts`: `blockId` 기반 4종 카드 CRUD, `FlushQueue({ debounceMs: 15 })` 기반 Repository 디바운스 저장, 소프트 삭제(툼스톤), Note 편집 시 커서 튐 방지를 위한 `noteDraftCache` + 직렬 Promise 큐(`addToNoteQueue`) 및 `lastMyActionId` 세션 가드
+  - `useMemo.ts`: `blockId` 기반 6종 카드 CRUD, `FlushQueue({ debounceMs: 15 })` 기반 Repository 디바운스 저장, 소프트 삭제/클리어 + Undo 복구, HOLD 핀(`handleTogglePin`), 블록 회전(`handleRotateBlock`), TTL 만료(`handleSetExpiration`, `sweepExpiredBlocks`), 순서 이동(`handleMoveBlock`), 휴지통 API(`getTrashBlocks`, `hardDeleteTrashBlock`, `emptyTrash`), Note 편집 시 `noteDraftCache` + 직렬 Promise 큐(`addToNoteQueue`) 및 `lastMyActionId` 세션 가드
   - `useConfig.ts`: `BlockRepository` 기반 정렬 설정 초기화/토글 및 `SyncState.storageEngine` 동기화
   - `useLog.ts`: Activity / Status 로그 추가, 7일 경과 Activity 로그 정리 및 최대 `1000`건(`MAX_LOG_COUNT`) 제한
   - `useGoogleAuth.ts` / `useGoogleDrive.ts`: Web(`https://accounts.google.com/gsi/client`)과 Android(`@capawesome/capacitor-google-sign-in`) 분기 OAuth (`https://www.googleapis.com/auth/drive.file` 스코프), Drive Smart Sync 미리보기(`previewSync`)·실행(`executeSmartSync`), Force Upload/Download
@@ -104,6 +110,8 @@
   - `api/memoApi.ts`: `getBlockRepository()`로 위임하는 하위 호환 파사드
   - `api/googleApi.ts` & `services/driveService.ts`: Google Drive v3 API를 통해 `MemoFlow` 폴더 및 `backup.json` 메타(`modifiedTime`) 조회·생성·업로드·다운로드 수행
   - `services/syncEngine.ts`: `mergeBlocksLWW()` 블록 단위 Last-Write-Wins 병합, 툼스톤 전파, v1 원격 백업 자동 업그레이드 및 Diff 요약 산출
+  - `services/snapshotService.ts`: Sync/Download/Import/Rollback 직전 자동 스냅샷(최대 5개) 저장·복원·삭제
+  - `services/notificationService.ts`: Web Audio API 기반 Focus Timer 완료 4음 차임 및 브라우저 `Notification` 알림
 
 - **`providers/ModalProvider.tsx`** & **`mocks/`**
   - `ModalProvider`: React Context + `createPortal` 기반 `#modal-container` 제공
