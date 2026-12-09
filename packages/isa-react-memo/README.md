@@ -1,4 +1,6 @@
-# `isa-react-memo`
+# `isa-react-memo` (`v1.0.0`)
+
+> Part of the [MemoFlow monorepo](https://github.com/yoonjonglyu/memo).
 
 Tetris-inspired, local-first React block components (`Memo`, `Todo`, `Note`, `Draft`, `Timer`, `Counter`) with built-in theme presets (`light` / `dark` / `tetris`), compact folding, and v1/v2 backup & LWW sync utilities.
 
