@@ -6,7 +6,7 @@
 
 ## 1. 프로젝트 개요
 
-- **프로젝트명 / 버전**: MemoFlow (`packages/demo` 기준 `v2.0.7`)
+- **프로젝트명 / 버전**: MemoFlow (`packages/demo` 기준 `v2.0.8`)
 - **서비스 컨셉**:
   - 무거운 캘린더·노트 앱과 달리 **단기 일정과 즉각적인 메모 작성·삭제**에 특화된 휘발성 플래너
   - 로고 컬러 기반 **테트리스 블록 컨셉**의 미니멀 UI
@@ -23,7 +23,7 @@
 - **패키지 매니저 & 워크스페이스**: `pnpm` (`pnpm-workspace.yaml`: `packages/*`, `lerna.json`: `npmClient: "pnpm"`, `useWorkspaces: true`)
   - *참고*: `README.md`에는 `yarn` 명령 예시가 남아 있으나 실제 락파일(`pnpm-lock.yaml`)과 설정은 `pnpm` 기준입니다.
 - **패키지 목록**:
-  1. `packages/demo` (`memo-flow`, `v2.0.7`): 메인 크로스 플랫폼 애플리케이션 (Web / PWA / Android / Electron)
+  1. `packages/demo` (`memo-flow`, `v2.0.8`): 메인 크로스 플랫폼 애플리케이션 (Web / PWA / Android / Electron)
   2. `packages/isa-react-memo` (`isa-react-memo`, `v1.0.0`): 6종 테트리스 블록(`Memo`, `Todo`, `Note`, `Draft`, `Timer`, `Counter`), 테마(`light`/`dark`/`tetris`), v1/v2 백업 마이그레이션(`parseBackupPayload`) 및 LWW 병합·필터 유틸(`mergeBlocksLWW`, `extractTagsFromBlocks`, `matchesBlockFilter`)을 제공하는 독립 React 컴포넌트 라이브러리 (`babel` 트랜스파일 + `tsc --emitDeclarationOnly`). 현재 `packages/demo`는 자체 `src/` 구현을 사용합니다.
 
 ---

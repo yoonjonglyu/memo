@@ -305,7 +305,7 @@ const SettingModal: React.FC<SettingModalProps> = ({
               <div className="text-[13px] leading-relaxed text-gray-600 space-y-1">
                 <div className="flex justify-between">
                   <span className="font-bold text-gray-800">Version</span>
-                  <span>v2.0.7</span>
+                  <span>v2.0.8</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="font-bold text-gray-800">Storage</span>
